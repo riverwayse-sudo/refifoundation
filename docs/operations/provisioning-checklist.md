@@ -69,7 +69,9 @@ reach the production donations table.
    3. `supabase/migrations/0003_cms_schema.sql`
    4. `supabase/migrations/0004_fundraisers.sql`
 
-3. Create the storage bucket `media` and keep it public for reads. Uploads go
+3. Migration `0003_cms_schema.sql` creates the public `media` storage bucket
+   idempotently. After applying the migration, verify that the bucket exists and
+   is public. Do not create a second bucket with a different name. Uploads go
    through the service role.
 4. Create the editor account in **Authentication → Users**. Do not enable public
    sign-up: the CMS has no registration route on purpose.
