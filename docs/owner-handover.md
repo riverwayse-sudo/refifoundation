@@ -7,6 +7,17 @@ owner needs to do to finish the remaining work.
 Everything below was verified against the repository and the live site. Where
 something is unverified or blocked, it says so.
 
+> **Status reconciliation — 1 December 2026:** This handover contains historical
+> implementation notes. For the current deployed-versus-operational state, use
+> `docs/operations/completion-checklist.md` as the current status register and
+> `docs/operations/provisioning-checklist.md` for the owner provisioning sequence.
+> The current production release is based on commit `12eb22224572e48dd62fb7486728f34c1640c93a`.
+> The Match Centre, Play for Impact, game-score and fundraiser code has since been
+> integrated into the production release, but these features must still pass their
+> real-provider/database acceptance tests before they are marked operational.
+> Do not use the older statements below that describe these routes as integration-
+> branch-only or the old browser-only game-score design as current implementation.
+
 - Live site: https://www.refifoundation.com
 - Repository: `riverwayse-sudo/refifoundation`
 - Hosting: Vercel
