@@ -129,3 +129,20 @@
 @media (prefers-reduced-motion: reduce) {
   .tileInner, .keeper { transition: none; }
 }
+
+
+/* ---- Game artwork and feature previews ---- */
+.artLink { display: block; overflow: hidden; background: var(--refi-blue-950); }
+.cardArtwork { display: block; width: 100%; height: auto; aspect-ratio: 900 / 560; object-fit: cover; transition: transform .35s ease; }
+.card:hover .cardArtwork, .artLink:focus-visible .cardArtwork { transform: scale(1.035); }
+.cardContent { display: flex; flex: 1; flex-direction: column; padding: 22px 24px 24px; }
+.cardContent .cardAction { align-self: flex-start; margin-top: auto; }
+.featureList { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.feature { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 10px; border: 1px solid var(--refi-border); background: var(--refi-blue-50); color: var(--refi-blue-900); font-size: 12px; font-weight: 700; }
+.detailArtworkWrap { overflow: hidden; margin: 0 0 28px; background: var(--refi-blue-950); box-shadow: 0 18px 44px rgba(7,26,58,.12); }
+.detailArtwork { display: block; width: 100%; height: auto; aspect-ratio: 900 / 560; object-fit: cover; }
+.detailFeatures { margin: 0 0 26px; padding: 22px 24px; background: #fff; border: 1px solid var(--refi-border); }
+.detailFeatures h2 { margin: 0 0 8px; font-family: 'Playfair Display', Georgia, serif; font-size: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .cardArtwork { transition: none; }
+}
