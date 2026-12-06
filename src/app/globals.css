@@ -546,3 +546,8 @@ img { max-width: 100%; }
  .refi-button:hover,.refi-work-card:hover {transform:none}
  .refi-work-card,.refi-story img,.refi-button {transition:none!important}
 }
+
+@media (max-width: 800px) {
+  .refi-intro-grid > .refi-col-4,
+  .refi-intro-grid > .refi-col-8 { grid-column: span 6; }
+}
