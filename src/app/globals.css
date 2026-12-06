@@ -481,3 +481,68 @@ img { max-width: 100%; }
   .refi-story-detail { padding: 125px 16px 75px; }
   .refi-cms-page-body { padding: 55px 0 75px; }
 }
+
+
+/* ---------------------------------------------------------------------------
+   REFI Design Engineering System — responsive grid, type and interaction rules
+   These utilities extend the existing brand system; they do not replace it.
+   --------------------------------------------------------------------------- */
+:root {
+  --refi-layout-max: 1180px;
+  --refi-layout-gutter: clamp(16px, 3.2vw, 40px);
+  --refi-grid-gap: clamp(14px, 1.8vw, 24px);
+  --refi-section-space: clamp(64px, 8vw, 104px);
+  --refi-content-reading: 70ch;
+  --refi-motion-fast: 160ms;
+  --refi-motion-standard: 240ms;
+  --refi-motion-emphasis: 420ms;
+  --refi-ease-standard: cubic-bezier(.2, .7, .2, 1);
+  --refi-shadow-card: 0 12px 32px rgba(7, 26, 58, .09);
+}
+.refi-grid-12 { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); column-gap:var(--refi-grid-gap); row-gap:clamp(22px,3vw,36px); min-width:0; }
+.refi-col-1 {grid-column:span 1}.refi-col-2 {grid-column:span 2}.refi-col-3 {grid-column:span 3}.refi-col-4 {grid-column:span 4}.refi-col-5 {grid-column:span 5}.refi-col-6 {grid-column:span 6}.refi-col-7 {grid-column:span 7}.refi-col-8 {grid-column:span 8}.refi-col-9 {grid-column:span 9}.refi-col-10 {grid-column:span 10}.refi-col-11 {grid-column:span 11}.refi-col-12 {grid-column:span 12}
+.refi-container { width:min(var(--refi-layout-max),calc(100% - (var(--refi-layout-gutter) * 2))); }
+.refi-prose { max-width:var(--refi-content-reading); }
+.refi-section { scroll-margin-top:96px; }
+.refi-section-head { align-items:end; }
+.refi-section-head > div { min-width:0; }
+.refi-section-head p { max-width:54ch; line-height:1.7; }
+.refi-hero-content,.refi-editorial-hero-content { text-wrap:pretty; }
+.refi-hero h1,.refi-page-hero h1,.refi-editorial-hero-content h1 { text-wrap:balance; }
+.refi-hero p,.refi-page-intro,.refi-editorial-hero-content > p:last-child { text-wrap:pretty; }
+.refi-button,.refi-work-card,.refi-centre-card,.refi-cms-story-card,.refi-home-cms-stories article,.refi-admin-tab,.refi-amount { transition-duration:var(--refi-motion-standard); transition-timing-function:var(--refi-ease-standard); }
+.refi-button:focus-visible,.refi-work-card:focus-visible,.refi-centre-card a:focus-visible,.refi-footer a:focus-visible { outline:3px solid var(--refi-gold-500); outline-offset:4px; }
+.refi-work-card,.refi-centre-card,.refi-cms-story-card { min-width:0; }
+.refi-work-card p,.refi-centre-card p,.refi-cms-story-card p { line-height:1.7; }
+.refi-button { min-height:48px; }
+.refi-nav-links a { min-height:44px; display:inline-flex; align-items:center; }
+.refi-footer a { display:inline-block; padding-block:3px; }
+@media(max-width:1100px) {
+ .refi-container {width:min(var(--refi-layout-max),calc(100% - 48px))}
+ .refi-intro-grid {gap:clamp(28px,5vw,60px)}
+ .refi-impact {gap:clamp(28px,5vw,52px)}
+ .refi-footer-grid {gap:clamp(24px,4vw,48px)}
+}
+@media(max-width:800px) {
+ .refi-container {width:calc(100% - 32px)}
+ .refi-grid-12 {grid-template-columns:repeat(6,minmax(0,1fr))}
+ .refi-col-7,.refi-col-8,.refi-col-9,.refi-col-10,.refi-col-11,.refi-col-12 {grid-column:span 6}
+ .refi-col-4,.refi-col-5 {grid-column:span 3}
+ .refi-section-head {align-items:flex-start;flex-direction:column}
+ .refi-section-head p {max-width:65ch}
+}
+@media(max-width:520px) {
+ .refi-container {width:calc(100% - 28px)}
+ .refi-grid-12 {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .refi-grid-12 > [class*="refi-col-"] {grid-column:span 2}
+ .refi-hero h1 {font-size:clamp(42px,12vw,58px)}
+ .refi-hero-index {font-size:9px}
+ .refi-actions .refi-button {width:100%}
+}
+@supports(animation-timeline:view()) {
+ @media(prefers-reduced-motion:no-preference) {.refi-reveal {animation-duration:var(--refi-motion-emphasis)}}
+}
+@media(prefers-reduced-motion:reduce) {
+ .refi-button:hover,.refi-work-card:hover {transform:none}
+ .refi-work-card,.refi-story img,.refi-button {transition:none!important}
+}
