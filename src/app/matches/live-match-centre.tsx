@@ -97,7 +97,7 @@ export default function LiveMatchCentre() {
         !feed.configured ? <div className="refi-match-notice"><strong>Live scores are being connected.</strong><p>{feed.message || "The match feed will appear here once the data provider is configured."}</p></div> :
         feed.budgetExhausted ? <div className="refi-match-notice"><strong>Today&apos;s live-score limit has been reached.</strong><p>{feed.message}</p></div> :
         feed.matches.length === 0 ? <div className="refi-match-notice"><strong>No live matches at the moment.</strong><p>Check back during scheduled fixtures. Scores are refreshed automatically.</p></div> :
-        <div className="refi-match-grid">{feed.matches.map((match) => <MatchCard key={match.fixtureId} match={match} />)}</div>}
+        <div className="refi-match-grid refi-grid-12">{feed.matches.map((match) => <MatchCard key={match.fixtureId} match={match} />)}</div>}
       {lastUpdated && <p className="refi-match-updated">Last checked {new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date(lastUpdated))} WAT</p>}
     </section>
   );
