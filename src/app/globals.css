@@ -625,3 +625,18 @@ img { max-width: 100%; }
   .refi-section-head.refi-grid-12 > .refi-col-7,
   .refi-contact-hero .refi-container.refi-grid-12 > .refi-col-9 { grid-column: span 2; }
 }
+
+
+/* Admin editing surfaces use the same measured content grid. */
+.refi-admin-form.refi-grid-12 { align-items:start; }
+.refi-admin-form.refi-grid-12 > .refi-admin-field { min-width:0; }
+.refi-admin-form.refi-grid-12 > .refi-col-6 { grid-column:span 6; }
+.refi-admin-form.refi-grid-12 > .refi-col-12 { grid-column:span 12; }
+@media(max-width:800px) {
+  .refi-admin-form.refi-grid-12 > .refi-col-6,
+  .refi-admin-form.refi-grid-12 > .refi-col-12 { grid-column:span 6; }
+}
+@media(max-width:520px) {
+  .refi-admin-form.refi-grid-12 > .refi-col-6,
+  .refi-admin-form.refi-grid-12 > .refi-col-12 { grid-column:span 2; }
+}
