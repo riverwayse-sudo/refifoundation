@@ -17,10 +17,10 @@ export function CmsPage({ page }: { page: PublishedPage }) {
           )}
           <div className="refi-editorial-hero-overlay" />
         </div>
-        <div className="refi-container refi-editorial-hero-content">
-          <p className="refi-eyebrow">REFI Foundation</p>
+        <div className="refi-container refi-editorial-hero-content refi-grid-12">
+          <div className="refi-col-9"><p className="refi-eyebrow">REFI Foundation</p>
           <h1 className="refi-serif">{page.title}</h1>
-          {page.summary && <p>{page.summary}</p>}
+          {page.summary && <p>{page.summary}</p>}</div>
         </div>
       </section>
       <Markdown content={page.body} className="refi-cms-page-body" />
