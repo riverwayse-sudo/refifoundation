@@ -129,3 +129,18 @@
 @media (prefers-reduced-motion: reduce) {
   .tileInner, .keeper { transition: none; }
 }
+
+
+/* The game catalogue follows the Foundation 12/6/2-column responsive grid. */
+.grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:var(--refi-grid-gap,20px); align-items:stretch; }
+.grid > .card { grid-column:span 4; min-width:0; }
+@media(max-width:1039px) {
+  .grid > .card { grid-column:span 6; }
+}
+@media(max-width:699px) {
+  .grid > .card { grid-column:1 / -1; }
+}
+
+.heroInner { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); column-gap:var(--refi-grid-gap,24px); }
+.heroInner > * { grid-column:1 / span 9; min-width:0; }
+@media(max-width:800px) { .heroInner > * { grid-column:1 / -1; } }

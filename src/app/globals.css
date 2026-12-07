@@ -481,3 +481,167 @@ img { max-width: 100%; }
   .refi-story-detail { padding: 125px 16px 75px; }
   .refi-cms-page-body { padding: 55px 0 75px; }
 }
+
+
+/* ---------------------------------------------------------------------------
+   REFI Design Engineering System — responsive grid, type and interaction rules
+   These utilities extend the existing brand system; they do not replace it.
+   --------------------------------------------------------------------------- */
+:root {
+  --refi-layout-max: 1180px;
+  --refi-layout-gutter: clamp(16px, 3.2vw, 40px);
+  --refi-grid-gap: clamp(14px, 1.8vw, 24px);
+  --refi-section-space: clamp(64px, 8vw, 104px);
+  --refi-content-reading: 70ch;
+  --refi-motion-fast: 160ms;
+  --refi-motion-standard: 240ms;
+  --refi-motion-emphasis: 420ms;
+  --refi-ease-standard: cubic-bezier(.2, .7, .2, 1);
+  --refi-shadow-card: 0 12px 32px rgba(7, 26, 58, .09);
+}
+.refi-grid-12 { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); column-gap:var(--refi-grid-gap); row-gap:clamp(22px,3vw,36px); min-width:0; }
+.refi-col-1 {grid-column:span 1}.refi-col-2 {grid-column:span 2}.refi-col-3 {grid-column:span 3}.refi-col-4 {grid-column:span 4}.refi-col-5 {grid-column:span 5}.refi-col-6 {grid-column:span 6}.refi-col-7 {grid-column:span 7}.refi-col-8 {grid-column:span 8}.refi-col-9 {grid-column:span 9}.refi-col-10 {grid-column:span 10}.refi-col-11 {grid-column:span 11}.refi-col-12 {grid-column:span 12}
+.refi-container { width:min(var(--refi-layout-max),calc(100% - (var(--refi-layout-gutter) * 2))); }
+.refi-prose { max-width:var(--refi-content-reading); }
+.refi-section { scroll-margin-top:96px; }
+.refi-section-head { align-items:end; }
+.refi-section-head > div { min-width:0; }
+.refi-section-head p { max-width:54ch; line-height:1.7; }
+.refi-hero-content,.refi-editorial-hero-content { text-wrap:pretty; }
+.refi-hero h1,.refi-page-hero h1,.refi-editorial-hero-content h1 { text-wrap:balance; }
+.refi-hero p,.refi-page-intro,.refi-editorial-hero-content > p:last-child { text-wrap:pretty; }
+.refi-button,.refi-work-card,.refi-centre-card,.refi-cms-story-card,.refi-home-cms-stories article,.refi-admin-tab,.refi-amount { transition-duration:var(--refi-motion-standard); transition-timing-function:var(--refi-ease-standard); }
+.refi-button:focus-visible,.refi-work-card:focus-visible,.refi-centre-card a:focus-visible,.refi-footer a:focus-visible { outline:3px solid var(--refi-gold-500); outline-offset:4px; }
+.refi-work-card,.refi-centre-card,.refi-cms-story-card { min-width:0; }
+.refi-work-card p,.refi-centre-card p,.refi-cms-story-card p { line-height:1.7; }
+.refi-button { min-height:48px; }
+.refi-nav-links a { min-height:44px; display:inline-flex; align-items:center; }
+.refi-footer a { display:inline-block; padding-block:3px; }
+@media(max-width:1100px) {
+ .refi-container {width:min(var(--refi-layout-max),calc(100% - 48px))}
+ .refi-intro-grid {gap:clamp(28px,5vw,60px)}
+ .refi-impact {gap:clamp(28px,5vw,52px)}
+ .refi-footer-grid {gap:clamp(24px,4vw,48px)}
+}
+@media(max-width:800px) {
+ .refi-container {width:calc(100% - 32px)}
+ .refi-grid-12 {grid-template-columns:repeat(6,minmax(0,1fr))}
+ .refi-col-7,.refi-col-8,.refi-col-9,.refi-col-10,.refi-col-11,.refi-col-12 {grid-column:span 6}
+ .refi-col-4,.refi-col-5 {grid-column:span 3}
+ .refi-section-head {align-items:flex-start;flex-direction:column}
+ .refi-section-head p {max-width:65ch}
+}
+@media(max-width:520px) {
+ .refi-container {width:calc(100% - 28px)}
+ .refi-grid-12 {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .refi-grid-12 > [class*="refi-col-"] {grid-column:span 2}
+ .refi-hero h1 {font-size:clamp(42px,12vw,58px)}
+ .refi-hero-index {font-size:9px}
+ .refi-actions .refi-button {width:100%}
+}
+@supports(animation-timeline:view()) {
+ @media(prefers-reduced-motion:no-preference) {.refi-reveal {animation-duration:var(--refi-motion-emphasis)}}
+}
+@media(prefers-reduced-motion:reduce) {
+ .refi-button:hover,.refi-work-card:hover {transform:none}
+ .refi-work-card,.refi-story img,.refi-button {transition:none!important}
+}
+
+@media (max-width: 800px) {
+  .refi-intro-grid > .refi-col-4,
+  .refi-intro-grid > .refi-col-8 { grid-column: span 6; }
+}
+
+
+/* REFI page-wide grid application — shared templates and data-driven cards */
+.refi-work-grid.refi-grid-12 > .refi-work-card { grid-column: span 4; }
+.refi-centre-grid.refi-grid-12 > .refi-centre-card { grid-column: span 6; }
+.refi-stories-grid.refi-grid-12 > .refi-story:first-child { grid-column: span 8; }
+.refi-stories-grid.refi-grid-12 > .refi-story:last-child { grid-column: span 4; }
+.refi-editorial-point-grid.refi-grid-12 > .refi-editorial-point,
+.refi-page-grid.refi-grid-12 > .refi-page-point { grid-column: span 6; }
+.refi-editorial-feature-grid.refi-grid-12 > .refi-editorial-feature-image,
+.refi-editorial-feature-grid.refi-grid-12 > .refi-col-6 { grid-column: span 6; }
+.refi-cms-story-grid.refi-grid-12 > .refi-cms-story-card { grid-column: span 4; }
+.refi-impact-metric-grid.refi-grid-12 > .refi-impact-metric-card { grid-column: span 4; }
+.refi-match-grid.refi-grid-12 > .refi-match-card { grid-column: span 6; }
+.refi-home-cms-stories.refi-grid-12 > article { grid-column: span 6; }
+.refi-cta-inner.refi-grid-12 > .refi-col-8 { grid-column: span 8; }
+.refi-cta-inner.refi-grid-12 > .refi-col-4 { grid-column: span 4; }
+.refi-footer-grid.refi-grid-12 > .refi-col-6 { grid-column: span 6; }
+.refi-footer-grid.refi-grid-12 > .refi-col-3 { grid-column: span 3; }
+.refi-section-head.refi-grid-12 > .refi-col-5 { grid-column: span 5; }
+.refi-section-head.refi-grid-12 > .refi-col-7 { grid-column: span 7; }
+.refi-contact-hero .refi-container.refi-grid-12 > .refi-col-9 { grid-column: span 9; }
+
+.refi-cms-story-grid.refi-grid-12,
+.refi-impact-metric-grid.refi-grid-12,
+.refi-match-grid.refi-grid-12 { align-items: stretch; }
+.refi-cms-story-card,
+.refi-impact-metric-card,
+.refi-match-card,
+.refi-page-point,
+.refi-editorial-point { min-width: 0; }
+
+@media (max-width: 800px) {
+  .refi-work-grid.refi-grid-12 > .refi-work-card,
+  .refi-cms-story-grid.refi-grid-12 > .refi-cms-story-card,
+  .refi-impact-metric-grid.refi-grid-12 > .refi-impact-metric-card { grid-column: span 3; }
+  .refi-stories-grid.refi-grid-12 > .refi-story:first-child,
+  .refi-stories-grid.refi-grid-12 > .refi-story:last-child,
+  .refi-centre-grid.refi-grid-12 > .refi-centre-card,
+  .refi-editorial-point-grid.refi-grid-12 > .refi-editorial-point,
+  .refi-page-grid.refi-grid-12 > .refi-page-point,
+  .refi-editorial-feature-grid.refi-grid-12 > .refi-editorial-feature-image,
+  .refi-editorial-feature-grid.refi-grid-12 > .refi-col-6,
+  .refi-match-grid.refi-grid-12 > .refi-match-card,
+  .refi-home-cms-stories.refi-grid-12 > article,
+  .refi-cta-inner.refi-grid-12 > .refi-col-8,
+  .refi-cta-inner.refi-grid-12 > .refi-col-4,
+  .refi-section-head.refi-grid-12 > .refi-col-5,
+  .refi-section-head.refi-grid-12 > .refi-col-7,
+  .refi-contact-hero .refi-container.refi-grid-12 > .refi-col-9 { grid-column: span 6; }
+  .refi-footer-grid.refi-grid-12 > .refi-col-6 { grid-column: span 6; }
+  .refi-footer-grid.refi-grid-12 > .refi-col-3 { grid-column: span 3; }
+}
+@media (max-width: 520px) {
+  .refi-work-grid.refi-grid-12 > .refi-work-card,
+  .refi-cms-story-grid.refi-grid-12 > .refi-cms-story-card,
+  .refi-impact-metric-grid.refi-grid-12 > .refi-impact-metric-card,
+  .refi-centre-grid.refi-grid-12 > .refi-centre-card,
+  .refi-stories-grid.refi-grid-12 > .refi-story:first-child,
+  .refi-stories-grid.refi-grid-12 > .refi-story:last-child,
+  .refi-editorial-point-grid.refi-grid-12 > .refi-editorial-point,
+  .refi-page-grid.refi-grid-12 > .refi-page-point,
+  .refi-editorial-feature-grid.refi-grid-12 > .refi-editorial-feature-image,
+  .refi-editorial-feature-grid.refi-grid-12 > .refi-col-6,
+  .refi-match-grid.refi-grid-12 > .refi-match-card,
+  .refi-home-cms-stories.refi-grid-12 > article,
+  .refi-cta-inner.refi-grid-12 > .refi-col-8,
+  .refi-cta-inner.refi-grid-12 > .refi-col-4,
+  .refi-footer-grid.refi-grid-12 > .refi-col-6,
+  .refi-footer-grid.refi-grid-12 > .refi-col-3,
+  .refi-section-head.refi-grid-12 > .refi-col-5,
+  .refi-section-head.refi-grid-12 > .refi-col-7,
+  .refi-contact-hero .refi-container.refi-grid-12 > .refi-col-9 { grid-column: span 2; }
+}
+
+
+/* Admin editing surfaces use the same measured content grid. */
+.refi-admin-form.refi-grid-12 { align-items:start; }
+.refi-admin-form.refi-grid-12 > .refi-admin-field { min-width:0; }
+.refi-admin-form.refi-grid-12 > .refi-col-6 { grid-column:span 6; }
+.refi-admin-form.refi-grid-12 > .refi-col-12 { grid-column:span 12; }
+@media(max-width:800px) {
+  .refi-admin-form.refi-grid-12 > .refi-col-6,
+  .refi-admin-form.refi-grid-12 > .refi-col-12 { grid-column:span 6; }
+}
+@media(max-width:520px) {
+  .refi-admin-form.refi-grid-12 > .refi-col-6,
+  .refi-admin-form.refi-grid-12 > .refi-col-12 { grid-column:span 2; }
+}
+
+/* Hero content measures are defined by grid spans rather than fixed max-widths. */
+.refi-hero-content.refi-grid-12,
+.refi-editorial-hero-content.refi-grid-12 { max-width:none; }
+.refi-page-hero-inner.refi-grid-12 { max-width:1120px; }

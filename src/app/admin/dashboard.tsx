@@ -365,9 +365,9 @@ export function CmsDashboard({ email }: { email: string }) {
         <section className="refi-admin-card">
           <h2>{editing.slug ? `Editing: ${editing.slug}` : `New ${active.title.toLowerCase().replace(/s$/, "")}`}</h2>
           <p className="refi-admin-note">{active.description}</p>
-          <div className="refi-admin-form">
+          <div className="refi-admin-form refi-grid-12">
             {active.fields.map((field) => (
-              <div className="refi-admin-field" key={field.name}>
+              <div className={`refi-admin-field ${field.type === "textarea" || field.type === "markdown" || field.type === "image" ? "refi-col-12" : "refi-col-6"}`} key={field.name}>
                 <label htmlFor={`field-${field.name}`}>
                   {field.label}
                   {field.required ? " *" : ""}

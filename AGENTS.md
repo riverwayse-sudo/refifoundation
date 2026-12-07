@@ -304,3 +304,8 @@ repository.
 Keep technical terms, identifiers, API contracts, security requirements, and
 meaningful implementation detail intact. Do not simplify text in a way that
 changes system behavior or removes a required warning.
+
+
+## Design engineering standard
+
+The canonical REFI design system is in `docs/design-system.md`. All new or materially revised interfaces must follow it. Use `docs/ai-design-skills.md` as the review instruction set and complete `docs/design-acceptance-checklist.md` before a page-level change is considered ready. Preserve the established REFI identity; do not import Valoria's visual system. Use the responsive 12/6/2-column utilities for new complex layouts, and test laptop widths as well as mobile. Design changes must not weaken CMS, payment verification, live-feed quota, game integrity, canonicalisation or security constraints.
