@@ -140,3 +140,7 @@
 @media(max-width:699px) {
   .grid > .card { grid-column:1 / -1; }
 }
+
+.heroInner { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); column-gap:var(--refi-grid-gap,24px); }
+.heroInner > * { grid-column:1 / span 9; min-width:0; }
+@media(max-width:800px) { .heroInner > * { grid-column:1 / -1; } }
