@@ -48,10 +48,10 @@ export default async function StoriesPage() {
           <Image src={refiImages.girls.src} alt={refiImages.girls.alt} fill priority sizes="100vw" />
           <div className="refi-editorial-hero-overlay" />
         </div>
-        <div className="refi-container refi-editorial-hero-content">
-          <p className="refi-eyebrow">Stories & news</p>
+        <div className="refi-container refi-editorial-hero-content refi-grid-12">
+          <div className="refi-col-9"><p className="refi-eyebrow">Stories & news</p>
           <h1 className="refi-serif">People are the reason the work matters.</h1>
-          <p>Stories, updates and community voices from REFI Foundation, published with context, consent and care.</p>
+          <p>Stories, updates and community voices from REFI Foundation, published with context, consent and care.</p></div>
         </div>
       </section>
       <section className="refi-cms-stories">
