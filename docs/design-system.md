@@ -67,3 +67,11 @@ Apply one or two lenses per review pass. Do not ask an AI reviewer to apply ever
 New reusable patterns must be documented before repetition. All components consume semantic tokens. Existing routes, CMS publishing rules, payment verification, API quotas, canonical metadata and security headers must not be weakened for visual convenience.
 
 A page is complete only after visual hierarchy, content hierarchy, responsive behaviour, accessibility, interaction states and performance have been reviewed. A design pass is not a substitute for functional or security testing.
+
+## Grid rollout map
+
+The 12-column utility is now applied to the homepage introduction, work cards, section headings, match/game centre feature cards, impact feature, story features and primary CTA. Shared editorial and CMS page templates use the same grid for point lists, feature layouts and page heroes. Data-driven story, programme and verified impact cards use consistent spans. The Match Centre intro and match cards, CMS editor fields, Play for Impact catalogue, donation form, fundraiser pages and leaderboard compositions use the same responsive column logic.
+
+Responsive behaviour is intentionally content-aware: desktop uses 12 columns; tablet uses 6; narrow mobile uses 2 with content blocks spanning the full width. Card collections may retain two-up tablet layouts where text remains readable. Long-form editorial content remains a constrained reading measure rather than being stretched across all columns.
+
+The admin editor uses two-column field groups for short inputs and full-width spans for long text, Markdown and media fields. This is a layout-only change; authentication, permissions, publishing and storage behaviour remain unchanged.
