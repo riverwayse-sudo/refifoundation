@@ -551,3 +551,77 @@ img { max-width: 100%; }
   .refi-intro-grid > .refi-col-4,
   .refi-intro-grid > .refi-col-8 { grid-column: span 6; }
 }
+
+
+/* REFI page-wide grid application — shared templates and data-driven cards */
+.refi-work-grid.refi-grid-12 > .refi-work-card { grid-column: span 4; }
+.refi-centre-grid.refi-grid-12 > .refi-centre-card { grid-column: span 6; }
+.refi-stories-grid.refi-grid-12 > .refi-story:first-child { grid-column: span 8; }
+.refi-stories-grid.refi-grid-12 > .refi-story:last-child { grid-column: span 4; }
+.refi-editorial-point-grid.refi-grid-12 > .refi-editorial-point,
+.refi-page-grid.refi-grid-12 > .refi-page-point { grid-column: span 6; }
+.refi-editorial-feature-grid.refi-grid-12 > .refi-editorial-feature-image,
+.refi-editorial-feature-grid.refi-grid-12 > .refi-col-6 { grid-column: span 6; }
+.refi-cms-story-grid.refi-grid-12 > .refi-cms-story-card { grid-column: span 4; }
+.refi-impact-metric-grid.refi-grid-12 > .refi-impact-metric-card { grid-column: span 4; }
+.refi-match-grid.refi-grid-12 > .refi-match-card { grid-column: span 6; }
+.refi-home-cms-stories.refi-grid-12 > article { grid-column: span 6; }
+.refi-cta-inner.refi-grid-12 > .refi-col-8 { grid-column: span 8; }
+.refi-cta-inner.refi-grid-12 > .refi-col-4 { grid-column: span 4; }
+.refi-footer-grid.refi-grid-12 > .refi-col-6 { grid-column: span 6; }
+.refi-footer-grid.refi-grid-12 > .refi-col-3 { grid-column: span 3; }
+.refi-section-head.refi-grid-12 > .refi-col-5 { grid-column: span 5; }
+.refi-section-head.refi-grid-12 > .refi-col-7 { grid-column: span 7; }
+.refi-contact-hero .refi-container.refi-grid-12 > .refi-col-9 { grid-column: span 9; }
+
+.refi-cms-story-grid.refi-grid-12,
+.refi-impact-metric-grid.refi-grid-12,
+.refi-match-grid.refi-grid-12 { align-items: stretch; }
+.refi-cms-story-card,
+.refi-impact-metric-card,
+.refi-match-card,
+.refi-page-point,
+.refi-editorial-point { min-width: 0; }
+
+@media (max-width: 800px) {
+  .refi-work-grid.refi-grid-12 > .refi-work-card,
+  .refi-cms-story-grid.refi-grid-12 > .refi-cms-story-card,
+  .refi-impact-metric-grid.refi-grid-12 > .refi-impact-metric-card { grid-column: span 3; }
+  .refi-stories-grid.refi-grid-12 > .refi-story:first-child,
+  .refi-stories-grid.refi-grid-12 > .refi-story:last-child,
+  .refi-centre-grid.refi-grid-12 > .refi-centre-card,
+  .refi-editorial-point-grid.refi-grid-12 > .refi-editorial-point,
+  .refi-page-grid.refi-grid-12 > .refi-page-point,
+  .refi-editorial-feature-grid.refi-grid-12 > .refi-editorial-feature-image,
+  .refi-editorial-feature-grid.refi-grid-12 > .refi-col-6,
+  .refi-match-grid.refi-grid-12 > .refi-match-card,
+  .refi-home-cms-stories.refi-grid-12 > article,
+  .refi-cta-inner.refi-grid-12 > .refi-col-8,
+  .refi-cta-inner.refi-grid-12 > .refi-col-4,
+  .refi-section-head.refi-grid-12 > .refi-col-5,
+  .refi-section-head.refi-grid-12 > .refi-col-7,
+  .refi-contact-hero .refi-container.refi-grid-12 > .refi-col-9 { grid-column: span 6; }
+  .refi-footer-grid.refi-grid-12 > .refi-col-6 { grid-column: span 6; }
+  .refi-footer-grid.refi-grid-12 > .refi-col-3 { grid-column: span 3; }
+}
+@media (max-width: 520px) {
+  .refi-work-grid.refi-grid-12 > .refi-work-card,
+  .refi-cms-story-grid.refi-grid-12 > .refi-cms-story-card,
+  .refi-impact-metric-grid.refi-grid-12 > .refi-impact-metric-card,
+  .refi-centre-grid.refi-grid-12 > .refi-centre-card,
+  .refi-stories-grid.refi-grid-12 > .refi-story:first-child,
+  .refi-stories-grid.refi-grid-12 > .refi-story:last-child,
+  .refi-editorial-point-grid.refi-grid-12 > .refi-editorial-point,
+  .refi-page-grid.refi-grid-12 > .refi-page-point,
+  .refi-editorial-feature-grid.refi-grid-12 > .refi-editorial-feature-image,
+  .refi-editorial-feature-grid.refi-grid-12 > .refi-col-6,
+  .refi-match-grid.refi-grid-12 > .refi-match-card,
+  .refi-home-cms-stories.refi-grid-12 > article,
+  .refi-cta-inner.refi-grid-12 > .refi-col-8,
+  .refi-cta-inner.refi-grid-12 > .refi-col-4,
+  .refi-footer-grid.refi-grid-12 > .refi-col-6,
+  .refi-footer-grid.refi-grid-12 > .refi-col-3,
+  .refi-section-head.refi-grid-12 > .refi-col-5,
+  .refi-section-head.refi-grid-12 > .refi-col-7,
+  .refi-contact-hero .refi-container.refi-grid-12 > .refi-col-9 { grid-column: span 2; }
+}
