@@ -640,3 +640,8 @@ img { max-width: 100%; }
   .refi-admin-form.refi-grid-12 > .refi-col-6,
   .refi-admin-form.refi-grid-12 > .refi-col-12 { grid-column:span 2; }
 }
+
+/* Hero content measures are defined by grid spans rather than fixed max-widths. */
+.refi-hero-content.refi-grid-12,
+.refi-editorial-hero-content.refi-grid-12 { max-width:none; }
+.refi-page-hero-inner.refi-grid-12 { max-width:1120px; }
