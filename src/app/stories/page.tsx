@@ -56,7 +56,7 @@ export default async function StoriesPage() {
       </section>
       <section className="refi-cms-stories">
         <div className="refi-container">
-          <div className="refi-cms-story-grid">
+          <div className="refi-cms-story-grid refi-grid-12">
             {stories.map((story) => (
               <article className="refi-cms-story-card" key={story.id}>
                 {story.coverImageUrl && <img src={story.coverImageUrl} alt="" loading="lazy" />}
