@@ -19,9 +19,9 @@ export function SectionPage({ eyebrow, title, intro, points, cta = "Get involved
         </div>
       </section>
       <section className="refi-page-content">
-        <div className="refi-page-grid">
+        <div className="refi-page-grid refi-grid-12">
           {points.map((point, index) => (
-            <article className="refi-page-point" key={point}>
+            <article className="refi-page-point refi-col-6" key={point}>
               <span>0{index + 1}</span>
               <p>{point}</p>
             </article>
