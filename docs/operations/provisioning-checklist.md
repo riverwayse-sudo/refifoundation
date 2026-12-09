@@ -19,7 +19,7 @@ next value.
 7. Set the API-Football value and confirm the live feed.
 8. Replace test payment values with live values only after both currency tests pass.
 
-Do not set a live payment key before the test-mode acceptance test passes.
+Do not set a live payment key before both NGN and USD test-mode acceptance tests pass and Paystack has approved the account for the intended transaction type.
 
 ## 2. Environment variables
 
@@ -116,12 +116,18 @@ curl -s -X POST https://www.refifoundation.com/api/contact \
 curl -s 'https://www.refifoundation.com/api/matches/live' | head -c 200
 # Expect: "configured":true
 
-# Payment initialization must be tested in both currencies; amounts are sent in minor units.
+# NGN payment initialization (amount is in kobo).
 curl -s -X POST https://www.refifoundation.com/api/paystack/initialize \
   -H 'content-type: application/json' \
   -d '{"email":"you@example.com","amount":500000,"currency":"NGN"}'
-# Expect in test mode: {"authorizationUrl":"https://checkout.paystack.com/..."}
-# Expect with no key: 503 {"error":"Payments are not configured yet."}
+# Expect in test mode: authorizationUrl and currency NGN.
+
+# USD payment initialization (amount is in cents; requires USD enabled on Paystack).
+curl -s -X POST https://www.refifoundation.com/api/paystack/initialize \
+  -H 'content-type: application/json' \
+  -d '{"email":"you@example.com","amount":500,"currency":"USD"}'
+# Expect in test mode: authorizationUrl and currency USD when the account is enabled.
+# With no key: 503 {"error":"Payments are not configured yet."}
 
 # Score sessions must be issued when the secret is set.
 curl -s -X POST https://www.refifoundation.com/api/games/session \
