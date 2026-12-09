@@ -11,7 +11,7 @@
 // which avoids creating real transactions or spending live API calls.
 const PAYSTACK_BASE = process.env.PAYSTACK_API_BASE?.trim() || "https://api.paystack.co";
 
-/** Paystack amounts are sent in the currency's minor unit (kobo or cents). */
+/** Paystack amounts are sent in the currency's minor unit: kobo for NGN, cents for USD. */
 export type DonationCurrency = "NGN" | "USD";
 export const DONATION_LIMITS: Record<DonationCurrency, { min: number; max: number; minLabel: string }> = {
   NGN: { min: 10_000, max: 50_000_000, minLabel: "₦100" },
