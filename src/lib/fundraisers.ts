@@ -12,6 +12,7 @@
 
 import { serviceRequest } from "./cms/supabase";
 import { GAME_SLUGS } from "./games/catalog";
+import { isDonationCurrency, type DonationCurrency } from "./paystack";
 import { isPrivateOrLinky, sanitiseDisplayName } from "./games/scores";
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -20,9 +21,11 @@ export const TITLE_MAX = 120;
 export const STORY_MAX = 2_000;
 export const ORGANISER_MIN = 2;
 export const ORGANISER_MAX = 40;
-/** Minimum goal, in kobo. Matches the minimum donation. */
-export const TARGET_MIN_MINOR = 10_000;
-export const TARGET_MAX_MINOR = 50_000_000;
+/** Campaign goals are stored in the minor unit of their selected currency. */
+export const TARGET_LIMITS: Record<DonationCurrency, { min: number; max: number; minLabel: string; maxLabel: string }> = {
+  NGN: { min: 10_000, max: 50_000_000, minLabel: "₦100", maxLabel: "₦500,000" },
+  USD: { min: 200, max: 500_000, minLabel: "$2", maxLabel: "$5,000" },
+};
 export const LIST_LIMIT = 24;
 
 export type FundraiserInput = {
@@ -30,6 +33,7 @@ export type FundraiserInput = {
   organiserName: string;
   story: string | null;
   game: string | null;
+  currency: DonationCurrency;
   targetMinor: number | null;
   slug: string;
 };
@@ -42,6 +46,7 @@ export type Fundraiser = {
   organiserName: string;
   story: string | null;
   game: string | null;
+  currency: DonationCurrency;
   targetMinor: number | null;
   totalMinor: number;
   donationCount: number;
@@ -110,11 +115,15 @@ export function validateFundraiser(payload: unknown, random: () => number = Math
     else game = slug;
   }
 
+  const currency: DonationCurrency = body.currency === undefined ? "NGN" : (isDonationCurrency(body.currency) ? body.currency : "NGN");
+  if (body.currency !== undefined && !isDonationCurrency(body.currency)) errors.push("Choose NGN or USD as the campaign currency.");
+
   let targetMinor: number | null = null;
   if (body.targetMinor !== undefined && body.targetMinor !== null && String(body.targetMinor).trim() !== "") {
     const value = Number(body.targetMinor);
-    if (!Number.isSafeInteger(value) || value < TARGET_MIN_MINOR || value > TARGET_MAX_MINOR) {
-      errors.push("A campaign goal must be a whole number of kobo between ₦100 and ₦500,000, or left empty.");
+    const limits = TARGET_LIMITS[currency];
+    if (!Number.isSafeInteger(value) || value < limits.min || value > limits.max) {
+      errors.push(`A campaign goal must be a whole number of minor units between ${limits.minLabel} and ${limits.maxLabel}, or left empty.`);
     } else {
       targetMinor = value;
     }
@@ -129,6 +138,7 @@ export function validateFundraiser(payload: unknown, random: () => number = Math
       organiserName: (organiser as { ok: true; value: string }).value,
       story,
       game,
+      currency,
       targetMinor,
       slug: buildSlug(title, random),
     },
@@ -155,6 +165,7 @@ type TotalRow = {
   organiser_name?: unknown;
   game?: unknown;
   target_minor?: unknown;
+  currency?: unknown;
   total_minor?: unknown;
   donation_count?: unknown;
   created_at?: unknown;
@@ -169,6 +180,7 @@ function toFundraiser(row: TotalRow): Fundraiser | null {
     organiserName: row.organiser_name,
     story: null,
     game: typeof row.game === "string" ? row.game : null,
+    currency: row.currency === "USD" ? "USD" : "NGN",
     targetMinor: typeof row.target_minor === "number" ? row.target_minor : null,
     totalMinor: typeof row.total_minor === "number" ? row.total_minor : 0,
     donationCount: typeof row.donation_count === "number" ? row.donation_count : 0,
@@ -245,6 +257,7 @@ export async function createFundraiser(input: FundraiserInput): Promise<CreateRe
       organiser_name: input.organiserName,
       story: input.story,
       game: input.game,
+      currency: input.currency,
       target_minor: input.targetMinor,
     }],
   });
@@ -268,6 +281,7 @@ export async function createFundraiser(input: FundraiserInput): Promise<CreateRe
       organiserName: input.organiserName,
       story: input.story,
       game: input.game,
+      currency: input.currency,
       targetMinor: input.targetMinor,
       totalMinor: 0,
       donationCount: 0,
