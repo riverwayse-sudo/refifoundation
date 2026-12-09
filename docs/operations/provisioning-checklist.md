@@ -31,7 +31,7 @@ Set these in Vercel under **Settings → Environment Variables**. Use the
 | `SUPABASE_URL` | Production, Preview | CMS, donations, scores | `https://<project-ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | Production, Preview, Build | Public content reads | Shipped to the browser. Row level security limits what it can read |
 | `SUPABASE_SERVICE_ROLE_KEY` | Production, Preview | CMS writes, donations, scores | Server only. Never add a `NEXT_PUBLIC_` prefix |
-| `PAYSTACK_SECRET_KEY` | Production | Donations | `sk_live_…` in Production, `sk_test_…` in Preview. Server only. USD charging must be enabled on the Paystack account |
+| `PAYSTACK_SECRET_KEY` | Production, Preview | Donations | `sk_live_…` in Production, `sk_test_…` in Preview. Server only. USD charging must be enabled on the Paystack account |
 | `PAYSTACK_API_BASE` | Optional | Donations | Test hook for a mock provider. Leave unset in Production |
 | `SCORE_SESSION_SECRET` | Production, Preview | Game scores | At least 32 random bytes, base64 or hex. Server only. Without it, scores stay local to the device |
 | `BREVO_API_KEY` | Production | Contact form | Server only |
