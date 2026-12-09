@@ -57,7 +57,10 @@ canonical tag and into `X-Robots-Tag`.
 | Brevo | Same key, `REFI_CONTACT_EMAIL` set to an internal inbox | The public inbox |
 
 The free Supabase plan allows two projects. Use both. A test donation must never
-reach the production donations table.
+reach the production donations table. Existing fundraisers default to NGN. New
+fundraisers can select NGN or USD; campaign totals include only confirmed
+donations in the campaign currency. NGN and USD are never combined or converted
+using an estimated exchange rate.
 
 ## 4. Supabase
 
@@ -68,9 +71,11 @@ reach the production donations table.
    2. `supabase/migrations/0002_game_scores.sql`
    3. `supabase/migrations/0003_cms_schema.sql`
    4. `supabase/migrations/0004_fundraisers.sql`
+   5. `supabase/migrations/0005_fundraiser_currency.sql`
 
-3. Create the storage bucket `media` and keep it public for reads. Uploads go
-   through the service role.
+3. Verify that the `media` storage bucket exists and is public for reads. Migration
+   `0003_cms_schema.sql` creates it; do not create a duplicate. Uploads go through
+   the service role.
 4. Create the editor account in **Authentication → Users**. Do not enable public
    sign-up: the CMS has no registration route on purpose.
 5. Confirm row level security is on for every table:
