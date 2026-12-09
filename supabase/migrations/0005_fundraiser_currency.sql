@@ -18,11 +18,11 @@ select
   f.organiser_name,
   f.game,
   f.target_minor,
-  f.currency,
   f.status,
   f.created_at,
   coalesce(sum(d.amount_minor) filter (where d.currency = f.currency), 0)::bigint as total_minor,
-  count(d.id) filter (where d.currency = f.currency)::integer as donation_count
+  count(d.id) filter (where d.currency = f.currency)::integer as donation_count,
+  f.currency
 from public.fundraisers f
 left join public.donations d on d.fundraiser_slug = f.slug
 group by f.id;
