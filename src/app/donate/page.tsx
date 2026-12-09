@@ -136,7 +136,7 @@ function DonateForm() {
                   <option value="NGN">NGN — Nigerian naira</option>
                   <option value="USD">USD — US dollar</option>
                 </select>
-                {fundraiser && <span>Campaign donations use the campaign's configured currency.</span>}
+                {fundraiser && <span>Campaign donations use the campaign&apos;s configured currency.</span>}
               </label>
               <div className={styles.amounts}>
                 {amountsByCurrency[currency].map((value) => (
