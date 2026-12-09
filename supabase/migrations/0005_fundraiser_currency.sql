@@ -27,5 +27,9 @@ from public.fundraisers f
 left join public.donations d on d.fundraiser_slug = f.slug
 group by f.id;
 
+comment on column public.donations.amount_minor is
+  'Verified donation amount in currency minor units: kobo for NGN and cents for USD.';
+comment on column public.fundraisers.target_minor is
+  'Optional campaign goal in the campaign currency minor unit: kobo for NGN and cents for USD.';
 comment on view public.fundraiser_totals is
   'Confirmed donations per campaign, summed only in that campaign currency. NGN and USD are never combined.';
