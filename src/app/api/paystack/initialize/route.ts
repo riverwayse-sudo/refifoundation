@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { initializeTransaction, validateDonationAmount } from "@/lib/paystack";
+import { initializeTransaction, validateDonationAmount, isDonationCurrency, type DonationCurrency } from "@/lib/paystack";
 import { resolveAttribution } from "@/lib/donation-attribution";
 
 export const runtime = "nodejs";
@@ -16,6 +16,7 @@ export async function POST(request: Request) {
     email?: unknown;
     name?: unknown;
     amount?: unknown;
+    currency?: unknown;
     source?: unknown;
     fundraiser?: unknown;
     game?: unknown;
@@ -29,13 +30,17 @@ export async function POST(request: Request) {
 
   const email = String(body.email ?? "").trim();
   const name = String(body.name ?? "").trim();
+  const currency: DonationCurrency = body.currency === undefined ? "NGN" : (isDonationCurrency(body.currency) ? body.currency : "NGN");
+  if (body.currency !== undefined && !isDonationCurrency(body.currency)) {
+    return NextResponse.json({ error: "Choose NGN or USD as the payment currency." }, { status: 400 });
+  }
   const amountMinor = Number(body.amount);
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
   }
 
-  const amountCheck = validateDonationAmount(amountMinor);
+  const amountCheck = validateDonationAmount(amountMinor, currency);
   if (!amountCheck.ok) {
     return NextResponse.json({ error: amountCheck.error }, { status: 400 });
   }
@@ -59,6 +64,7 @@ export async function POST(request: Request) {
     amountMinor,
     reference,
     callbackUrl: `${origin}/donate/success`,
+    currency,
     metadata: {
       source: String(body.source || "donate"),
       donor_name: name || null,
@@ -74,5 +80,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: notConfigured ? 503 : 502 });
   }
 
-  return NextResponse.json({ authorizationUrl: result.authorizationUrl, reference: result.reference });
+  return NextResponse.json({ authorizationUrl: result.authorizationUrl, reference: result.reference, currency });
 }
