@@ -205,12 +205,13 @@ export async function listFundraisers(limit: number = LIST_LIMIT): Promise<Fundr
 }
 
 /** The most raised campaigns, for the fundraising leaderboard. */
-export async function listTopFundraisers(limit: number = 5): Promise<FundraiserList> {
+export async function listTopFundraisers(limit: number = 5, currency: DonationCurrency = "NGN"): Promise<FundraiserList> {
   if (!configured()) return { available: false, reason: "not-configured" };
 
   const query = new URLSearchParams({
     select: "*",
     status: "eq.active",
+    currency: `eq.${currency}`,
     order: "total_minor.desc,created_at.asc",
     limit: String(limit),
   });
