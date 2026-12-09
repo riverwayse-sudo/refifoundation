@@ -26,6 +26,9 @@ export const TARGET_LIMITS: Record<DonationCurrency, { min: number; max: number;
   NGN: { min: 10_000, max: 50_000_000, minLabel: "₦100", maxLabel: "₦500,000" },
   USD: { min: 200, max: 500_000, minLabel: "$2", maxLabel: "$5,000" },
 };
+// Backwards-compatible NGN aliases used by existing campaign validation tests.
+export const TARGET_MIN_MINOR = TARGET_LIMITS.NGN.min;
+export const TARGET_MAX_MINOR = TARGET_LIMITS.NGN.max;
 export const LIST_LIMIT = 24;
 
 export type FundraiserInput = {
