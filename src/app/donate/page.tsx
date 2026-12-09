@@ -31,9 +31,11 @@ function DonateForm() {
   const params = useSearchParams();
   const fundraiser = params.get("fundraiser") ?? "";
   const game = params.get("game") ?? "";
+  const requestedCurrency = params.get("currency");
+  const initialCurrency: DonationCurrency = requestedCurrency === "USD" ? "USD" : "NGN";
   const [fundraiserTitle, setFundraiserTitle] = useState("");
-  const [currency, setCurrency] = useState<DonationCurrency>("NGN");
-  const [amount, setAmount] = useState(25000);
+  const [currency, setCurrency] = useState<DonationCurrency>(initialCurrency);
+  const [amount, setAmount] = useState(initialCurrency === "USD" ? 50 : 25000);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
