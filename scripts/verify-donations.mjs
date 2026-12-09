@@ -31,6 +31,7 @@ let txAmount = CANONICAL_AMOUNT;
 let txCurrency = "NGN";
 let txReference = REFERENCE;
 let txMetadata = { expected_amount_minor: CANONICAL_AMOUNT, expected_currency: "NGN" };
+let lastInitializeBody = null;
 let verifyMode = "ok"; // ok | error500 | unreachable
 
 // Mock Supabase state.
@@ -49,6 +50,7 @@ function startMockPaystack() {
         const chunks = [];
         for await (const c of req) chunks.push(c);
         const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+        lastInitializeBody = body;
         send(200, { status: true, data: { authorization_url: "https://checkout.paystack.com/mock", reference: body.reference } });
         return;
       }
@@ -103,7 +105,9 @@ function startMockSupabase() {
       if (req.method === "GET" && url.pathname === "/rest/v1/donations") {
         if (storeMode === "missing-table") { send(404, { code: "42P01", message: "relation does not exist" }); return; }
         if (storeMode === "error500") { send(500, { message: "boom" }); return; }
-        send(200, storedRows);
+        const currencyFilter = url.searchParams.get("currency");
+        const currency = currencyFilter?.startsWith("eq.") ? currencyFilter.slice(3) : null;
+        send(200, currency ? storedRows.filter((row) => row.currency === currency) : storedRows);
         return;
       }
       send(404, {});
@@ -268,6 +272,12 @@ async function main() {
   const initOkBody = await initOk.json();
   check("initialize accepts a valid donation", initOk.status === 200 && Boolean(initOkBody.authorizationUrl), "started");
   check("initialize never returns the secret", !JSON.stringify(initOkBody).includes(SECRET), "secret absent");
+  check("NGN initialization sends the selected currency and amount", lastInitializeBody?.currency === "NGN" && lastInitializeBody?.amount === String(CANONICAL_AMOUNT), JSON.stringify({ currency: lastInitializeBody?.currency, amount: lastInitializeBody?.amount }));
+  const usdInit = await init({ email: "donor@example.com", amount: 500, currency: "USD" });
+  check("USD initialization is accepted", usdInit.status === 200, `status ${usdInit.status}`);
+  check("USD initialization sends cents and expected currency metadata", lastInitializeBody?.currency === "USD" && lastInitializeBody?.amount === "500" && lastInitializeBody?.metadata?.expected_currency === "USD" && lastInitializeBody?.metadata?.expected_amount_minor === 500, JSON.stringify({ currency: lastInitializeBody?.currency, amount: lastInitializeBody?.amount, metadata: lastInitializeBody?.metadata }));
+  check("unsupported currency is rejected", (await init({ email: "donor@example.com", amount: 500, currency: "EUR" })).status === 400, "rejected");
+  check("USD amount below Paystack minimum is rejected", (await init({ email: "donor@example.com", amount: 100, currency: "USD" })).status === 400, "rejected");
 
   // 8. Webhook signature validation over the raw body.
   const event = { event: "charge.success", data: { reference: REFERENCE, status: "success" } };
@@ -327,6 +337,13 @@ async function main() {
   const summed = await json(site.origin, "/api/campaigns/totals");
   check("totals sum only stored donations", summed.available === true && summed.total === CANONICAL_AMOUNT, `total ${summed.total}`);
   check("totals never expose donor details", !JSON.stringify(summed).includes("donor@example.com"), "no PII");
+  const usdZero = await json(site.origin, "/api/campaigns/totals?currency=USD");
+  check("USD totals remain separate from NGN donations", usdZero.available === true && usdZero.total === 0 && usdZero.currency === "USD", JSON.stringify({ available: usdZero.available, total: usdZero.total, currency: usdZero.currency }));
+  storedRows.push({ reference: "refi-usd-total", amount_minor: 2500, currency: "USD", initiative: "REFI Play for Impact" });
+  const usdSummed = await json(site.origin, "/api/campaigns/totals?currency=USD");
+  check("USD totals sum only USD donations", usdSummed.available === true && usdSummed.total === 2500 && usdSummed.currency === "USD", JSON.stringify({ total: usdSummed.total, currency: usdSummed.currency }));
+  const ngnStillSeparate = await json(site.origin, "/api/campaigns/totals?currency=NGN");
+  check("NGN totals exclude USD donations", ngnStillSeparate.available === true && ngnStillSeparate.total === CANONICAL_AMOUNT, JSON.stringify({ total: ngnStillSeparate.total, currency: ngnStillSeparate.currency }));
 
   storeMode = "error500";
   const broken = await json(site.origin, "/api/campaigns/totals");
