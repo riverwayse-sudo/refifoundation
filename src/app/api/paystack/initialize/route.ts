@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { initializeTransaction, validateDonationAmount, isDonationCurrency, type DonationCurrency } from "@/lib/paystack";
 import { resolveAttribution } from "@/lib/donation-attribution";
+import { getFundraiser } from "@/lib/fundraisers";
 
 export const runtime = "nodejs";
 
@@ -54,6 +55,15 @@ export async function POST(request: Request) {
   });
   if (!attribution.ok) {
     return NextResponse.json({ error: attribution.error }, { status: 400 });
+  }
+  if (attribution.value.fundraiserSlug) {
+    const campaign = await getFundraiser(attribution.value.fundraiserSlug);
+    if (!campaign.available) {
+      return NextResponse.json({ error: "That fundraiser is not available for donations right now." }, { status: 400 });
+    }
+    if (campaign.fundraiser.currency !== currency) {
+      return NextResponse.json({ error: `This campaign accepts donations in ${campaign.fundraiser.currency} only.` }, { status: 400 });
+    }
   }
 
   const origin = new URL(request.url).origin;
