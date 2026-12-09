@@ -119,7 +119,7 @@ function DonateForm() {
                   confirms it.
                 </p>
               )}
-              <p>Select your payment currency and amount. International donors can choose USD where enabled on the Foundation's Paystack account.</p>
+              <p>Select your payment currency and amount. International donors can choose USD where enabled on the Foundation&apos;s Paystack account.</p>
               <label className={styles.label} htmlFor="donation-currency">
                 Payment currency
                 <select
