@@ -14,9 +14,10 @@ next value.
 2. Set the Supabase values in Vercel.
 3. Create the editor account.
 4. Set the Brevo values and send a test enquiry.
-5. Set the Paystack **test** values and run the payment acceptance test.
-6. Set the API-Football value and confirm the live feed.
-7. Replace the test payment values with live values only after step 5 passes.
+5. Confirm Paystack has approved the Foundation's nonprofit donation/fundraising model and enabled international payments and USD charging. Nonprofits receive additional review; Paystack lists crowdfunding businesses among categories that cannot accept international payments. Do not assume campaign fundraising is automatically eligible.
+6. Set the Paystack **test** values and run both NGN and USD payment acceptance tests.
+7. Set the API-Football value and confirm the live feed.
+8. Replace test payment values with live values only after both currency tests pass.
 
 Do not set a live payment key before the test-mode acceptance test passes.
 
@@ -30,7 +31,7 @@ Set these in Vercel under **Settings → Environment Variables**. Use the
 | `SUPABASE_URL` | Production, Preview | CMS, donations, scores | `https://<project-ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | Production, Preview, Build | Public content reads | Shipped to the browser. Row level security limits what it can read |
 | `SUPABASE_SERVICE_ROLE_KEY` | Production, Preview | CMS writes, donations, scores | Server only. Never add a `NEXT_PUBLIC_` prefix |
-| `PAYSTACK_SECRET_KEY` | Production | Donations | `sk_live_…` in Production, `sk_test_…` in Preview. Server only |
+| `PAYSTACK_SECRET_KEY` | Production | Donations | `sk_live_…` in Production, `sk_test_…` in Preview. Server only. USD charging must be enabled on the Paystack account |
 | `PAYSTACK_API_BASE` | Optional | Donations | Test hook for a mock provider. Leave unset in Production |
 | `SCORE_SESSION_SECRET` | Production, Preview | Game scores | At least 32 random bytes, base64 or hex. Server only. Without it, scores stay local to the device |
 | `BREVO_API_KEY` | Production | Contact form | Server only |
@@ -61,6 +62,12 @@ reach the production donations table. Existing fundraisers default to NGN. New
 fundraisers can select NGN or USD; campaign totals include only confirmed
 donations in the campaign currency. NGN and USD are never combined or converted
 using an estimated exchange rate.
+
+For Nigeria-based businesses, Paystack documents NGN and USD charging. USD payouts
+require an approved Zenith Bank USD domiciliary account. Without USD settlement
+configured, international customers may still pay in NGN using their card issuer's
+currency conversion. Confirm the Foundation's nonprofit and campaign-fundraising
+model is approved by Paystack before enabling live international payments.
 
 ## 4. Supabase
 
@@ -109,7 +116,7 @@ curl -s -X POST https://www.refifoundation.com/api/contact \
 curl -s 'https://www.refifoundation.com/api/matches/live' | head -c 200
 # Expect: "configured":true
 
-# Payments must refuse to start only when the key is unset.
+# Payment initialization must be tested in both currencies; amounts are sent in minor units.
 curl -s -X POST https://www.refifoundation.com/api/paystack/initialize \
   -H 'content-type: application/json' \
   -d '{"email":"you@example.com","amount":500000,"currency":"NGN"}'
@@ -129,10 +136,12 @@ curl -s -X POST https://www.refifoundation.com/api/games/session \
 | CMS create, publish, unpublish | A published story shows on `/stories`; an unpublished one returns 404 |
 | CMS scheduled story | A story dated tomorrow is absent from `/stories` and from `sitemap.xml` |
 | Contact delivery | The inbox receives the message; the API reports success only when Brevo accepted it |
-| Donation, test mode | Paystack test card completes; the webhook records one row; the total rises by the paid amount |
+| Donation, NGN test mode | Paystack test card completes; the webhook records one NGN row; the NGN total rises by the paid amount |
+| Donation, USD test mode | Paystack test card completes when USD is enabled; the webhook records one USD row; the USD total rises by the paid amount |
 | Duplicate webhook | Replaying the same event leaves the total unchanged |
 | Wrong amount | A verified payment whose amount differs from the expected amount is refused |
-| Fundraiser attribution | A donation made from a fundraiser page credits that fundraiser only |
+| Fundraiser attribution | A donation made from a fundraiser page credits that fundraiser only and uses its configured currency |
+| Currency isolation | NGN donations never change USD campaign totals, and USD donations never change NGN campaign totals |
 | Score submission | A round started from `/play` appears on `/leaderboard`; a replayed submission does not create a second row |
 | Match Centre | A live fixture shows live; a finished fixture does not show as live |
 
