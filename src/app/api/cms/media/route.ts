@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   const bounded = await readBoundedBytes(request, MAX_REQUEST_BYTES);
   if (!bounded.ok) {
-    return NextResponse.json({ error: "Upload request is too large." }, { status: bounded.status, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ error: bounded.status === 413 ? "Upload request is too large." : "Invalid upload." }, { status: bounded.status, headers: { "Cache-Control": "no-store" } });
   }
 
   if (!supabaseUrl || !supabaseServiceRoleKey) {
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
   if (file.size > MAX_BYTES) {
     return NextResponse.json(
       { error: "Images must be 4 MB or smaller." },
-      { status: 400 },
+      { status: 413 },
     );
   }
 
