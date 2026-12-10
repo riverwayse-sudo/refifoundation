@@ -59,7 +59,8 @@ Last updated: 2026-12-10. Update the date when you change a row.
 | --- | --- | --- |
 | `docs/operations/provisioning-checklist.md` | A checklist that turns each refusal into a working integration | #45 |
 | Server-issued game sessions, persistent scores, real leaderboard | A score from a browser is a claim; a signed session and a server-measured duration bound the claim, and the store accepts each round once | #46 |
-| Play for Impact campaigns with donation attribution | Fundraising needs a campaign total that is a sum of confirmed payments, not a figure typed by anyone | #47 |\n| NGN/USD donation and campaign support | Supports currency-specific amounts, verification, campaign goals and isolated totals; requires migration 0005 and provider approval before live use | #58 |
+| Play for Impact campaigns with donation attribution | Fundraising needs a campaign total that is a sum of confirmed payments, not a figure typed by anyone | #47 |
+| NGN/USD donation and campaign support | Supports currency-specific amounts, verification, campaign goals and isolated totals; requires migration 0005 and provider approval before live use | #58 |
 | This checklist and the AGENTS.md update | Records deployed versus operational so "merged" is not read as "working" | #48 |
 
 ## Remaining risks
