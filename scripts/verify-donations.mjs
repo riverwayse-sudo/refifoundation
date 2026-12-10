@@ -279,6 +279,29 @@ async function main() {
   check("unsupported currency is rejected", (await init({ email: "donor@example.com", amount: 500, currency: "EUR" })).status === 400, "rejected");
   check("USD amount below Paystack minimum is rejected", (await init({ email: "donor@example.com", amount: 100, currency: "USD" })).status === 400, "rejected");
 
+  // Fundraiser creation must enforce its byte ceiling while reading the stream,
+  // not only trust a caller-supplied Content-Length header.
+  const oversizedCampaignBody = JSON.stringify({
+    title: "Community campaign",
+    organiserName: "REFI",
+    padding: "x".repeat(9_000),
+  });
+  const oversizedCampaign = await fetch(`${site.origin}/api/fundraisers`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "198.51.100.245",
+    },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(oversizedCampaignBody));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  check("fundraiser creation rejects oversized chunked bodies without Content-Length", oversizedCampaign.status === 413, `status ${oversizedCampaign.status}`);
+
   // 8. Webhook signature validation over the raw body.
   const event = { event: "charge.success", data: { reference: REFERENCE, status: "success" } };
   const rawBody = JSON.stringify(event);
