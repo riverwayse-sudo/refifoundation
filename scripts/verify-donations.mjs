@@ -267,6 +267,7 @@ async function main() {
   check("initialize rejects an amount above the maximum", (await init({ email: "a@b.com", amount: 999_999_999_999 })).status === 400, "rejected");
   check("initialize rejects an invalid email", (await init({ email: "not-an-email", amount: CANONICAL_AMOUNT })).status === 400, "rejected");
   check("initialize rejects a non-integer amount", (await init({ email: "a@b.com", amount: 100.5 })).status === 400, "rejected");
+  check("initialize rejects JSON null and non-object payloads", (await init(null)).status === 400, "rejected");
 
   const oversizedInitializeBody = JSON.stringify({
     email: "donor@example.com",
