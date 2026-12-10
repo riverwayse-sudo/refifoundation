@@ -34,6 +34,7 @@ function DonateForm() {
   const requestedCurrency = params.get("currency");
   const initialCurrency: DonationCurrency = requestedCurrency === "USD" ? "USD" : "NGN";
   const [fundraiserTitle, setFundraiserTitle] = useState("");
+  const [fundraiserStatus, setFundraiserStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
   const [currency, setCurrency] = useState<DonationCurrency>(initialCurrency);
   const [amount, setAmount] = useState(initialCurrency === "USD" ? 50 : 25000);
   const [email, setEmail] = useState("");
@@ -44,28 +45,42 @@ function DonateForm() {
   // The campaign title is cosmetic; if it cannot be read, the gift is still
   // attributed by slug, which the server validated when payment started.
   useEffect(() => {
-    if (!fundraiser) return;
-    let active = true;
-    fetch(`/api/fundraisers/${encodeURIComponent(fundraiser)}`)
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (active && data?.available) {
-          setFundraiserTitle(data.fundraiser.title);
-          if (data.fundraiser.currency === "USD" || data.fundraiser.currency === "NGN") {
-            setCurrency(data.fundraiser.currency);
-            setAmount(data.fundraiser.currency === "USD" ? 50 : 25000);
-          }
-        }
+    if (!fundraiser) {
+      setFundraiserStatus("idle");
+      return;
+    }
+    const controller = new AbortController();
+    setFundraiserStatus("loading");
+    fetch(`/api/fundraisers/${encodeURIComponent(fundraiser)}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json();
       })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const campaignCurrency = data?.fundraiser?.currency;
+        if (!data?.available || (campaignCurrency !== "USD" && campaignCurrency !== "NGN")) {
+          setFundraiserStatus("unavailable");
+          return;
+        }
+        setFundraiserTitle(data.fundraiser.title);
+        setCurrency(campaignCurrency);
+        setAmount(campaignCurrency === "USD" ? 50 : 25000);
+        setFundraiserStatus("ready");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFundraiserStatus("unavailable");
+      });
+    return () => controller.abort();
   }, [fundraiser]);
 
   async function pay(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    if (fundraiser && fundraiserStatus !== "ready") {
+      setError(fundraiserStatus === "loading" ? "Please wait while the campaign details load." : "This fundraiser is unavailable. Please return to the fundraiser page and try another campaign.");
+      return;
+    }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError("Please enter a valid email address.");
       return;
@@ -119,6 +134,8 @@ function DonateForm() {
                   confirms it.
                 </p>
               )}
+              {fundraiserStatus === "loading" && <p role="status">Loading campaign details…</p>}
+              {fundraiserStatus === "unavailable" && <p role="alert" className={styles.note}>This fundraiser could not be loaded or is no longer available. No payment can be started from this link.</p>}
               <p>Select your payment currency and amount. International donors can choose USD where enabled on the Foundation&apos;s Paystack account.</p>
               <label className={styles.label} htmlFor="donation-currency">
                 Payment currency
@@ -175,7 +192,7 @@ function DonateForm() {
                   />
                 </label>
                 {error && <div role="alert" className={styles.note}>{error}</div>}
-                <button className={styles.primary} disabled={loading}>
+                <button className={styles.primary} disabled={loading || (Boolean(fundraiser) && fundraiserStatus !== "ready")}>
                   {loading ? "Connecting to Paystack…" : `Donate ${formatAmount(amount, currency)}`} <ArrowRight size={16} />
                 </button>
               </form>
