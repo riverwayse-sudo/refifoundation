@@ -33,8 +33,14 @@ function DonateForm() {
   const game = params.get("game") ?? "";
   const requestedCurrency = params.get("currency");
   const initialCurrency: DonationCurrency = requestedCurrency === "USD" ? "USD" : "NGN";
-  const [fundraiserTitle, setFundraiserTitle] = useState("");
-  const [fundraiserStatus, setFundraiserStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
+  const [fundraiserInfo, setFundraiserInfo] = useState<{
+    slug: string;
+    title: string;
+    currency: DonationCurrency;
+    status: "ready" | "unavailable";
+  } | null>(null);
+  const fundraiserStatus = !fundraiser ? "idle" : fundraiserInfo?.slug === fundraiser ? fundraiserInfo.status : "loading";
+  const fundraiserTitle = fundraiserInfo?.slug === fundraiser ? fundraiserInfo.title : "";
   const [currency, setCurrency] = useState<DonationCurrency>(initialCurrency);
   const [amount, setAmount] = useState(initialCurrency === "USD" ? 50 : 25000);
   const [email, setEmail] = useState("");
@@ -47,7 +53,6 @@ function DonateForm() {
   useEffect(() => {
     if (!fundraiser) return;
     const controller = new AbortController();
-    setFundraiserStatus("loading");
     fetch(`/api/fundraisers/${encodeURIComponent(fundraiser)}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) return null;
@@ -57,16 +62,15 @@ function DonateForm() {
         if (controller.signal.aborted) return;
         const campaignCurrency = data?.fundraiser?.currency;
         if (!data?.available || (campaignCurrency !== "USD" && campaignCurrency !== "NGN")) {
-          setFundraiserStatus("unavailable");
+          setFundraiserInfo({ slug: fundraiser, title: "", currency: "NGN", status: "unavailable" });
           return;
         }
-        setFundraiserTitle(data.fundraiser.title);
+        setFundraiserInfo({ slug: fundraiser, title: data.fundraiser.title, currency: campaignCurrency, status: "ready" });
         setCurrency(campaignCurrency);
         setAmount(campaignCurrency === "USD" ? 50 : 25000);
-        setFundraiserStatus("ready");
       })
       .catch(() => {
-        if (!controller.signal.aborted) setFundraiserStatus("unavailable");
+        if (!controller.signal.aborted) setFundraiserInfo({ slug: fundraiser, title: "", currency: "NGN", status: "unavailable" });
       });
     return () => controller.abort();
   }, [fundraiser]);
