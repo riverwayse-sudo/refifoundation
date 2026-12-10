@@ -10,14 +10,14 @@ next value.
 
 ## 1. Order of work
 
-1. Create the Supabase project and apply the migrations.
-2. Set the Supabase values in Vercel.
+1. Confirm the owner-approved REFI Supabase project and apply the migrations.
+2. Set the Supabase values in the confirmed deployment runtime.
 3. Create the editor account.
 4. Set the Brevo values and send a test enquiry.
 5. Confirm Paystack has approved the Foundation's nonprofit donation/fundraising model and enabled international payments and USD charging. Nonprofits receive additional review; Paystack lists crowdfunding businesses among categories that cannot accept international payments. Do not assume campaign fundraising is automatically eligible.
 6. Set the Paystack **test** values and run both NGN and USD payment acceptance tests.
 7. Set the API-Football value and confirm the live feed.
-8. Replace test payment values with live values only after both currency tests pass.
+8. Replace test payment values with live values only after both currency tests pass and the live deployment runtime is confirmed.
 
 Do not set a live payment key before both NGN and USD test-mode acceptance tests pass and Paystack has approved the account for the intended transaction type.
 
@@ -41,7 +41,7 @@ Set these in the confirmed production runtime. For Cloudflare Workers, use the W
 | `LIVE_SCORE_DAILY_BUDGET` | Production | Match Centre | Requests per day the plan allows. Set it to the plan value, not a guess |
 | `FOOTBALL_REFRESH_SECONDS` | Optional | Match Centre | Cache lifetime. Defaults to 120 |
 | `FOOTBALL_API_BASE` | Optional | Match Centre | Test hook for a mock provider. Leave unset in Production |
-| `CRON_SECRET` | Production | CMS keep-alive, games sweep | Vercel cron sends `Authorization: Bearer <CRON_SECRET>` |
+| `CRON_SECRET` | Production | CMS keep-alive, games sweep | The configured scheduler must send `Authorization: Bearer <CRON_SECRET>`; `vercel.json` alone does not prove a Vercel cron is active |
 
 `NEXT_PUBLIC_SITE_URL` is not read. Canonical URLs come from a constant in
 `src/lib/site.ts`. Do not add it back: a deployment alias once leaked into the
@@ -56,7 +56,7 @@ production deployment and its secret bindings before recording operational statu
 
 | Concern | Test | Production |
 | --- | --- | --- |
-| Supabase | A second free project, `refi-staging` | `refi-production` |
+| Supabase | Owner-approved Preview project, if configured | Owner-confirmed REFI production project |
 | Paystack | `sk_test_…` in the Preview scope | `sk_live_…` in the Production scope |
 | API-Football | Same key, lower `LIVE_SCORE_DAILY_BUDGET` | Same key, plan budget |
 | Brevo | Same key, `REFI_CONTACT_EMAIL` set to an internal inbox | The public inbox |
@@ -77,7 +77,8 @@ model is approved by Paystack before enabling live international payments.
 
 ## 4. Supabase
 
-1. Create the project in the region closest to Lagos.
+1. Confirm the existing REFI project reference and owner approval. Do not create,
+   delete or repurpose a project as part of this checklist. Confirm its region.
 2. Apply the migrations in order in the SQL editor:
 
    1. `supabase/migrations/0001_donations.sql`
