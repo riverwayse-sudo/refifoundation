@@ -20,6 +20,9 @@ export async function POST(request: Request) {
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: parsed.status, headers: { "Cache-Control": "no-store" } });
   }
+  if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+    return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  }
   const body = parsed.value as {
     email?: unknown;
     name?: unknown;
