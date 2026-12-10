@@ -44,10 +44,14 @@ export async function POST(request: Request) {
 
   let form: FormData;
   try {
+    // Use a standalone ArrayBuffer so the Request BodyInit type is portable
+    // across the Node and Workers-compatible TypeScript DOM libraries.
+    const uploadBody = new ArrayBuffer(bounded.bytes.byteLength);
+    new Uint8Array(uploadBody).set(bounded.bytes);
     const boundedRequest = new Request(request.url, {
       method: "POST",
       headers: request.headers,
-      body: bounded.bytes,
+      body: uploadBody,
     });
     form = await boundedRequest.formData();
   } catch {
