@@ -273,6 +273,22 @@ async function verifyScoreApi(origin) {
     body: JSON.stringify({ game: "stack-it" }),
   });
   const sessionBody = await sessionRes.json().catch(() => ({}));
+
+  const oversizedSession = await fetch(`${origin}/api/games/session`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "198.51.100.246",
+    },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({ game: "stack-it", padding: "x".repeat(2_000) })));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  check("game session rejects oversized chunked bodies without Content-Length", oversizedSession.status === 413, `status ${oversizedSession.status}`);
   check(
     "a round start issues a session or refuses honestly",
     (sessionRes.status === 200 && typeof sessionBody.token === "string")
