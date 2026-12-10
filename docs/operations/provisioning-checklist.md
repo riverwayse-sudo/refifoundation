@@ -23,8 +23,7 @@ Do not set a live payment key before both NGN and USD test-mode acceptance tests
 
 ## 2. Environment variables
 
-Set these in Vercel under **Settings → Environment Variables**. Use the
-**Production** scope for live values. Use the **Preview** scope for test values.
+Set these in the confirmed production runtime. For Cloudflare Workers, use the Worker environment variables and encrypted secrets for the matching environment. Use separate Preview and Production bindings where the deployment supports them. Do not assume the Vercel scopes below are active merely because `vercel.json` exists.
 
 | Variable | Scope | Needed by | Notes |
 | --- | --- | --- | --- |
@@ -48,6 +47,11 @@ Set these in Vercel under **Settings → Environment Variables**. Use the
 `src/lib/site.ts`. Do not add it back: a deployment alias once leaked into the
 canonical tag and into `X-Robots-Tag`.
 
+The repository's Cloudflare workflow runs `vinext check`; it does not deploy the
+application or provision Worker bindings. The presence of `vercel.json` is also
+not proof that Vercel is the current production runtime. Verify the live
+production deployment and its secret bindings before recording operational status.
+
 ## 3. Keep test and production apart
 
 | Concern | Test | Production |
@@ -57,11 +61,13 @@ canonical tag and into `X-Robots-Tag`.
 | API-Football | Same key, lower `LIVE_SCORE_DAILY_BUDGET` | Same key, plan budget |
 | Brevo | Same key, `REFI_CONTACT_EMAIL` set to an internal inbox | The public inbox |
 
-The free Supabase plan allows two projects. Use both. A test donation must never
-reach the production donations table. Existing fundraisers default to NGN. New
-fundraisers can select NGN or USD; campaign totals include only confirmed
-donations in the campaign currency. NGN and USD are never combined or converted
-using an estimated exchange rate.
+Do not create, delete, merge or repurpose Supabase projects without the owner's
+explicit approval. Confirm which existing project is the dedicated REFI
+production database and which project, if any, is approved for Preview. A test
+donation must never reach the production donations table. Existing fundraisers
+default to NGN. New fundraisers can select NGN or USD; campaign totals include
+only confirmed donations in the campaign currency. NGN and USD are never
+combined or converted using an estimated exchange rate.
 
 For Nigeria-based businesses, Paystack documents NGN and USD charging. USD payouts
 require an approved Zenith Bank USD domiciliary account. Without USD settlement
@@ -93,7 +99,8 @@ where relnamespace = 'public'::regnamespace and relkind = 'r';
 ```
 
 Every row must show `t`. The donations, scores and fundraiser tables must have no
-policy; only the service role reaches them.
+policy; only the service role reaches them. Confirm the intended database project
+before running any migration.
 
 ## 5. Verification commands
 
@@ -156,7 +163,8 @@ an integration operational until its row passes.
 
 ## 7. Rollback
 
-Every integration fails closed. To withdraw one, delete its variable in Vercel
-and redeploy. The site keeps serving from committed JSON content. It reports the
+Every integration fails closed. To withdraw one, remove or disable its secret
+in the confirmed deployment runtime and redeploy through the approved release
+pipeline. The site keeps serving from committed JSON content. It reports the
 withdrawn integration as unavailable. Do not delete the Supabase tables while
 they hold donation records.
