@@ -11,7 +11,7 @@ An area can be deployed and not operational. That is the normal state while a
 credential or a migration is missing. The route answers with a refusal, and the
 refusal is correct.
 
-Last updated: 2026-11-23. Update the date when you change a row.
+Last updated: 2026-12-10. Update the date when you change a row.
 
 ## State of each area
 
@@ -23,8 +23,8 @@ Last updated: 2026-11-23. Update the date when you change a row.
 | SEO, canonicals, sitemap | **Operational** | `npm run verify:sitemap` passes; 20 URLs; non-canonical hosts are noindexed | None |
 | Contact form | **Deployed, inactive** | `POST /api/contact` answers 503 and names the fallback mailbox | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `REFI_CONTACT_EMAIL`, `BREVO_SENDER_NAME` |
 | CMS (Supabase) | **Deployed, inactive** | `/admin` loads; `/api/cms/content` answers 401; sign-in reports that Supabase is not provisioned | Supabase project, `0003_cms_schema.sql`, `SUPABASE_*` values, one editor account |
-| Donations (Paystack) | **Deployed, inactive** | `/api/paystack/initialize` answers 503 without a key and 400 on bad input; the success page never claims a payment succeeded | `PAYSTACK_SECRET_KEY`, `0001_donations.sql` |
-| Fundraise campaigns | **Deployed, inactive** | `/fundraise` renders; the API reports storage is not configured; an unknown campaign is refused before checkout | `0004_fundraisers.sql` plus the Supabase values |
+| Donations (Paystack) | **Deployed, inactive** | NGN/USD initialization, amount/currency verification, webhook signature checks and idempotent recording are covered by automated tests; live payment acceptance has not been exercised | `PAYSTACK_SECRET_KEY`, `0001_donations.sql`, provider approval for the Foundation's fundraising model and USD charging |
+| Fundraise campaigns | **Deployed, inactive** | NGN/USD campaign currency is validated and enforced at checkout; totals and leaderboards remain separated by currency | `0004_fundraisers.sql`, `0005_fundraiser_currency.sql` and the Supabase values |
 | Game scores and leaderboard | **Deployed, inactive** | `/api/games/session` answers 503 `configured:false`; `/api/scores` validates and refuses to store; `/leaderboard` states that rankings are not enabled | `SCORE_SESSION_SECRET` (32+ chars), `0002_game_scores.sql` |
 | Match Centre | **Deployed, inactive** | `/api/matches/live` answers 503 `configured:false`; `/matches` shows the unavailable message | `API_FOOTBALL_KEY`, `LIVE_SCORE_DAILY_BUDGET` |
 | CI (`verify`) | **Operational** | Install from the lockfile, lint, type check, build, sitemap, live feed, donations, games and contact checks pass on every PR | Branch protection is not enabled; this is an owner action |
@@ -56,7 +56,7 @@ Last updated: 2026-11-23. Update the date when you change a row.
 | --- | --- | --- |
 | `docs/operations/provisioning-checklist.md` | A checklist that turns each refusal into a working integration | #45 |
 | Server-issued game sessions, persistent scores, real leaderboard | A score from a browser is a claim; a signed session and a server-measured duration bound the claim, and the store accepts each round once | #46 |
-| Play for Impact campaigns with donation attribution | Fundraising needs a campaign total that is a sum of confirmed payments, not a figure typed by anyone | #47 |
+| Play for Impact campaigns with donation attribution | Fundraising needs a campaign total that is a sum of confirmed payments, not a figure typed by anyone | #47 |\n| NGN/USD donation and campaign support | Supports currency-specific amounts, verification, campaign goals and isolated totals; requires migration 0005 and provider approval before live use | #58 |
 | This checklist and the AGENTS.md update | Records deployed versus operational so "merged" is not read as "working" | #48 |
 
 ## Remaining risks
