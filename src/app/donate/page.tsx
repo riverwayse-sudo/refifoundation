@@ -45,10 +45,7 @@ function DonateForm() {
   // The campaign title is cosmetic; if it cannot be read, the gift is still
   // attributed by slug, which the server validated when payment started.
   useEffect(() => {
-    if (!fundraiser) {
-      setFundraiserStatus("idle");
-      return;
-    }
+    if (!fundraiser) return;
     const controller = new AbortController();
     setFundraiserStatus("loading");
     fetch(`/api/fundraisers/${encodeURIComponent(fundraiser)}`, { signal: controller.signal })
