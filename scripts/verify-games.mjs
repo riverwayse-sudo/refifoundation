@@ -303,6 +303,13 @@ async function verifyScoreApi(origin) {
   });
   check("a round start for an unknown game is rejected", badSessionGame.status === 400, `status ${badSessionGame.status}`);
 
+  const nullSession = await fetch(`${origin}/api/games/session`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "null",
+  });
+  check("a round start rejects a non-object JSON payload", nullSession.status === 400, `status ${nullSession.status}`);
+
   const forged = await post({ game: "stack-it", score: 5, durationMs: 9000, completed: true, displayName: "Ace", sessionToken: "forged.token" });
   check("a forged session token is never stored", forged.body.stored === false, `status ${forged.status}`);
 
