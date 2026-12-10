@@ -273,6 +273,22 @@ async function verifyScoreApi(origin) {
     body: JSON.stringify({ game: "stack-it" }),
   });
   const sessionBody = await sessionRes.json().catch(() => ({}));
+
+  const oversizedSession = await fetch(`${origin}/api/games/session`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "198.51.100.246",
+    },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({ game: "stack-it", padding: "x".repeat(2_000) })));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  check("game session rejects oversized chunked bodies without Content-Length", oversizedSession.status === 413, `status ${oversizedSession.status}`);
   check(
     "a round start issues a session or refuses honestly",
     (sessionRes.status === 200 && typeof sessionBody.token === "string")
@@ -286,6 +302,13 @@ async function verifyScoreApi(origin) {
     body: JSON.stringify({ game: "not-a-game" }),
   });
   check("a round start for an unknown game is rejected", badSessionGame.status === 400, `status ${badSessionGame.status}`);
+
+  const nullSession = await fetch(`${origin}/api/games/session`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "null",
+  });
+  check("a round start rejects a non-object JSON payload", nullSession.status === 400, `status ${nullSession.status}`);
 
   const forged = await post({ game: "stack-it", score: 5, durationMs: 9000, completed: true, displayName: "Ace", sessionToken: "forged.token" });
   check("a forged session token is never stored", forged.body.stored === false, `status ${forged.status}`);

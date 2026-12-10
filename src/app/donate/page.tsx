@@ -7,7 +7,16 @@ import { Suspense, useEffect, useState } from "react";
 import { SiteFooter, SiteHeader } from "../_components/site-chrome";
 import styles from "../engagement.module.css";
 
-const amounts = [5000, 10000, 25000, 50000, 100000, 250000];
+const amountsByCurrency = {
+  NGN: [5000, 10000, 25000, 50000, 100000, 250000],
+  USD: [5, 10, 25, 50, 100, 250],
+} as const;
+type DonationCurrency = keyof typeof amountsByCurrency;
+function formatAmount(amount: number, currency: DonationCurrency) {
+  return new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en-US", {
+    style: "currency", currency, maximumFractionDigits: 0,
+  }).format(amount);
+}
 
 export default function DonatePage() {
   // useSearchParams needs a Suspense boundary during static rendering.
@@ -22,8 +31,18 @@ function DonateForm() {
   const params = useSearchParams();
   const fundraiser = params.get("fundraiser") ?? "";
   const game = params.get("game") ?? "";
-  const [fundraiserTitle, setFundraiserTitle] = useState("");
-  const [amount, setAmount] = useState(25000);
+  const requestedCurrency = params.get("currency");
+  const initialCurrency: DonationCurrency = requestedCurrency === "USD" ? "USD" : "NGN";
+  const [fundraiserInfo, setFundraiserInfo] = useState<{
+    slug: string;
+    title: string;
+    currency: DonationCurrency;
+    status: "ready" | "unavailable";
+  } | null>(null);
+  const fundraiserStatus = !fundraiser ? "idle" : fundraiserInfo?.slug === fundraiser ? fundraiserInfo.status : "loading";
+  const fundraiserTitle = fundraiserInfo?.slug === fundraiser ? fundraiserInfo.title : "";
+  const [currency, setCurrency] = useState<DonationCurrency>(initialCurrency);
+  const [amount, setAmount] = useState(initialCurrency === "USD" ? 50 : 25000);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,21 +52,36 @@ function DonateForm() {
   // attributed by slug, which the server validated when payment started.
   useEffect(() => {
     if (!fundraiser) return;
-    let active = true;
-    fetch(`/api/fundraisers/${encodeURIComponent(fundraiser)}`)
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (active && data?.available) setFundraiserTitle(data.fundraiser.title);
+    const controller = new AbortController();
+    fetch(`/api/fundraisers/${encodeURIComponent(fundraiser)}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json();
       })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const campaignCurrency = data?.fundraiser?.currency;
+        if (!data?.available || (campaignCurrency !== "USD" && campaignCurrency !== "NGN")) {
+          setFundraiserInfo({ slug: fundraiser, title: "", currency: "NGN", status: "unavailable" });
+          return;
+        }
+        setFundraiserInfo({ slug: fundraiser, title: data.fundraiser.title, currency: campaignCurrency, status: "ready" });
+        setCurrency(campaignCurrency);
+        setAmount(campaignCurrency === "USD" ? 50 : 25000);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFundraiserInfo({ slug: fundraiser, title: "", currency: "NGN", status: "unavailable" });
+      });
+    return () => controller.abort();
   }, [fundraiser]);
 
   async function pay(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    if (fundraiser && fundraiserStatus !== "ready") {
+      setError(fundraiserStatus === "loading" ? "Please wait while the campaign details load." : "This fundraiser is unavailable. Please return to the fundraiser page and try another campaign.");
+      return;
+    }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError("Please enter a valid email address.");
       return;
@@ -60,7 +94,8 @@ function DonateForm() {
         body: JSON.stringify({
           email,
           name,
-          amount,
+          amount: amount * 100,
+          currency,
           source: fundraiser ? "fundraiser" : "donate",
           fundraiser: fundraiser || undefined,
           game: game || undefined,
@@ -100,9 +135,29 @@ function DonateForm() {
                   confirms it.
                 </p>
               )}
-              <p>Select an amount. You can change it before continuing.</p>
+              {fundraiserStatus === "loading" && <p role="status">Loading campaign details…</p>}
+              {fundraiserStatus === "unavailable" && <p role="alert" className={styles.note}>This fundraiser could not be loaded or is no longer available. No payment can be started from this link.</p>}
+              <p>Select your payment currency and amount. International donors can choose USD where enabled on the Foundation&apos;s Paystack account.</p>
+              <label className={styles.label} htmlFor="donation-currency">
+                Payment currency
+                <select
+                  id="donation-currency"
+                  className={styles.input}
+                  value={currency}
+                  disabled={Boolean(fundraiser)}
+                  onChange={(event) => {
+                    const next = event.target.value as DonationCurrency;
+                    setCurrency(next);
+                    setAmount(next === "USD" ? 50 : 25000);
+                  }}
+                >
+                  <option value="NGN">NGN — Nigerian naira</option>
+                  <option value="USD">USD — US dollar</option>
+                </select>
+                {fundraiser && <span>Campaign donations use the campaign&apos;s configured currency.</span>}
+              </label>
               <div className={styles.amounts}>
-                {amounts.map((value) => (
+                {amountsByCurrency[currency].map((value) => (
                   <button
                     key={value}
                     type="button"
@@ -110,7 +165,7 @@ function DonateForm() {
                     className={amount === value ? `${styles.amount} ${styles.amountSelected}` : styles.amount}
                     onClick={() => setAmount(value)}
                   >
-                    ₦{value.toLocaleString()}
+                    {formatAmount(value, currency)}
                   </button>
                 ))}
               </div>
@@ -138,8 +193,8 @@ function DonateForm() {
                   />
                 </label>
                 {error && <div role="alert" className={styles.note}>{error}</div>}
-                <button className={styles.primary} disabled={loading}>
-                  {loading ? "Connecting to Paystack…" : `Donate ₦${amount.toLocaleString()}`} <ArrowRight size={16} />
+                <button className={styles.primary} disabled={loading || (Boolean(fundraiser) && fundraiserStatus !== "ready")}>
+                  {loading ? "Connecting to Paystack…" : `Donate ${formatAmount(amount, currency)}`} <ArrowRight size={16} />
                 </button>
               </form>
               <div className={styles.note} style={{ marginTop: 18 }}>

@@ -22,7 +22,8 @@ export default function StartFundraiserPage() {
   const [organiserName, setOrganiserName] = useState("");
   const [story, setStory] = useState("");
   const [game, setGame] = useState("");
-  const [goalNaira, setGoalNaira] = useState("");
+  const [currency, setCurrency] = useState<"NGN" | "USD">("NGN");
+  const [goalAmount, setGoalAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +46,7 @@ export default function StartFundraiserPage() {
     setError(null);
     setBusy(true);
     try {
-      const targetMinor = goalNaira.trim() === "" ? null : Math.round(Number(goalNaira) * 100);
+      const targetMinor = goalAmount.trim() === "" ? null : Math.round(Number(goalAmount) * 100);
       const response = await fetch("/api/fundraisers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -54,6 +55,7 @@ export default function StartFundraiserPage() {
           organiserName,
           story: story.trim() === "" ? null : story,
           game: game === "" ? null : game,
+          currency,
           targetMinor,
         }),
       });
@@ -110,15 +112,25 @@ export default function StartFundraiserPage() {
                 placeholder="Ada O."
               />
             </label>
+            <label className={styles.label} htmlFor="campaign-currency">
+              Campaign currency
+              <select id="campaign-currency" className={styles.input} value={currency} onChange={(event) => {
+                setCurrency(event.target.value as "NGN" | "USD");
+                setGoalAmount("");
+              }}>
+                <option value="NGN">NGN — Nigerian naira</option>
+                <option value="USD">USD — US dollar</option>
+              </select>
+            </label>
             <label className={styles.label} htmlFor="campaign-goal">
-              Goal in naira (optional)
+              Campaign goal ({currency}, optional)
               <input
                 id="campaign-goal"
                 className={styles.input}
-                value={goalNaira}
-                onChange={(event) => setGoalNaira(event.target.value.replace(/[^0-9]/g, ""))}
+                value={goalAmount}
+                onChange={(event) => setGoalAmount(event.target.value.replace(/[^0-9]/g, ""))}
                 inputMode="numeric"
-                placeholder="250000"
+                placeholder={currency === "NGN" ? "250000" : "5000"}
               />
             </label>
             <label className={styles.label} htmlFor="campaign-game">

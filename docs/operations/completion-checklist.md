@@ -11,7 +11,7 @@ An area can be deployed and not operational. That is the normal state while a
 credential or a migration is missing. The route answers with a refusal, and the
 refusal is correct.
 
-Last updated: 2026-11-23. Update the date when you change a row.
+Last updated: 2026-12-10. Update the date when you change a row.
 
 ## State of each area
 
@@ -23,8 +23,8 @@ Last updated: 2026-11-23. Update the date when you change a row.
 | SEO, canonicals, sitemap | **Operational** | `npm run verify:sitemap` passes; 20 URLs; non-canonical hosts are noindexed | None |
 | Contact form | **Deployed, inactive** | `POST /api/contact` answers 503 and names the fallback mailbox | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `REFI_CONTACT_EMAIL`, `BREVO_SENDER_NAME` |
 | CMS (Supabase) | **Deployed, inactive** | `/admin` loads; `/api/cms/content` answers 401; sign-in reports that Supabase is not provisioned | Supabase project, `0003_cms_schema.sql`, `SUPABASE_*` values, one editor account |
-| Donations (Paystack) | **Deployed, inactive** | `/api/paystack/initialize` answers 503 without a key and 400 on bad input; the success page never claims a payment succeeded | `PAYSTACK_SECRET_KEY`, `0001_donations.sql` |
-| Fundraise campaigns | **Deployed, inactive** | `/fundraise` renders; the API reports storage is not configured; an unknown campaign is refused before checkout | `0004_fundraisers.sql` plus the Supabase values |
+| Donations (Paystack) | **Deployed, inactive** | NGN/USD initialization, amount/currency verification, webhook signature checks and idempotent recording are covered by automated tests; live payment acceptance has not been exercised | `PAYSTACK_SECRET_KEY`, migrations `0001_donations.sql` and `0005_fundraiser_currency.sql`, provider approval for the Foundation's fundraising model and USD charging |
+| Fundraise campaigns | **Deployed, inactive** | NGN/USD campaign currency is validated and enforced at checkout; totals and leaderboards remain separated by currency | `0004_fundraisers.sql`, `0005_fundraiser_currency.sql`, the confirmed Supabase project and Paystack test acceptance |
 | Game scores and leaderboard | **Deployed, inactive** | `/api/games/session` answers 503 `configured:false`; `/api/scores` validates and refuses to store; `/leaderboard` states that rankings are not enabled | `SCORE_SESSION_SECRET` (32+ chars), `0002_game_scores.sql` |
 | Match Centre | **Deployed, inactive** | `/api/matches/live` answers 503 `configured:false`; `/matches` shows the unavailable message | `API_FOOTBALL_KEY`, `LIVE_SCORE_DAILY_BUDGET` |
 | CI (`verify`) | **Operational** | Install from the lockfile, lint, type check, build, sitemap, live feed, donations, games and contact checks pass on every PR | Branch protection is not enabled; this is an owner action |
@@ -33,21 +33,29 @@ Last updated: 2026-11-23. Update the date when you change a row.
 
 ## Owner actions, in order
 
-1. Create a Supabase project. Apply migrations `0001`, `0002`, `0003` and `0004`
-   in order. Create the `media` bucket. Create one editor account.
+1. Confirm the dedicated REFI Supabase project with the owner. Apply migrations
+   `0001` through `0005` in order. Confirm the `media` bucket and create one editor account.
 2. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in
-   Vercel, Production and Preview scopes.
+   the confirmed deployment runtime's Production and Preview environments. Keep
+   the service-role key server-only.
 3. Set `SCORE_SESSION_SECRET` to at least 32 random characters.
 4. Set the four Brevo values. Send one test enquiry and confirm it arrives.
-5. Create a Paystack account if needed. Set `PAYSTACK_SECRET_KEY` to the **test**
-   key in the Preview scope. Run the donation acceptance tests in
-   `docs/operations/provisioning-checklist.md`.
-6. Set the **live** Paystack key in the Production scope only after step 5 passes.
+5. Obtain written Paystack approval for the Foundation's nonprofit and campaign
+   fundraising model, including international and USD charging. Set the test key
+   in the approved Preview environment and run the NGN and USD acceptance tests
+   in `docs/operations/provisioning-checklist.md`.
+6. Set the **live** Paystack key in Production only after provider approval, both
+   currency acceptance tests, and the required USD settlement arrangement are confirmed.
 7. Set `API_FOOTBALL_KEY` and `LIVE_SCORE_DAILY_BUDGET` to the plan values.
-8. Set `CRON_SECRET` and confirm the Vercel cron jobs in `vercel.json` are
-   enabled on the current plan.
-9. Enable branch protection on `main` with the `verify` check required. This
-   needs a token with the `administration` scope.
+8. Confirm the scheduled-task runtime and configure `CRON_SECRET` only where
+   the deployed scheduler invokes the protected cron routes. Do not assume a
+   Vercel cron configuration is active on Cloudflare.
+9. Enable branch protection or a repository ruleset on `main`, requiring the
+   `verify` CI job before merge. The Cloudflare compatibility workflow is
+   path-filtered and must be checked on application/runtime changes; it should
+   not be a required check on documentation-only changes unless its trigger is
+   changed to run on every pull request. This needs
+   repository administration permission.
 10. Approve or reject the logo in PR #21. Do not recreate the mark.
 
 ## What this programme changed
@@ -57,6 +65,7 @@ Last updated: 2026-11-23. Update the date when you change a row.
 | `docs/operations/provisioning-checklist.md` | A checklist that turns each refusal into a working integration | #45 |
 | Server-issued game sessions, persistent scores, real leaderboard | A score from a browser is a claim; a signed session and a server-measured duration bound the claim, and the store accepts each round once | #46 |
 | Play for Impact campaigns with donation attribution | Fundraising needs a campaign total that is a sum of confirmed payments, not a figure typed by anyone | #47 |
+| NGN/USD donation and campaign support | Supports currency-specific amounts, verification, campaign goals and isolated totals; requires migration 0005 and provider approval before live use | #58 |
 | This checklist and the AGENTS.md update | Records deployed versus operational so "merged" is not read as "working" | #48 |
 
 ## Remaining risks
@@ -64,8 +73,8 @@ Last updated: 2026-11-23. Update the date when you change a row.
 | Risk | Level | Note |
 | --- | --- | --- |
 | No production credentials, so no integration has been exercised live | **High** | Every acceptance row above is unverified against the real provider until the owner completes the actions |
-| Campaign creation is open to the public | **Medium** | Bounded by a per-address rate limit and field validation. There is no moderation queue; the owner hides a campaign with `status = 'hidden'` |
+| Campaign creation is open to the public | **High** | The in-memory rate limiter is per serverless instance and resets on cold starts. It is not a distributed abuse boundary. There is no moderation queue; the owner hides a campaign with `status = 'hidden'`. Add an edge-level rate limit and decide whether campaign approval is required before live fundraising. |
 | Game scores bound a claim, not honesty | **Medium** | The server knows when a round started and which game it was. A determined client can still submit a score inside the bounds |
 | Donation totals depend on webhook delivery | **Medium** | A missed webhook leaves a paid donation unrecorded until Paystack resends. Reconcile references in the Paystack dashboard |
-| No branch protection | **Medium** | A direct push to `main` would skip `verify` |
+| No branch protection | **High** | A direct push to `main` would skip `verify`; repository administration is required to enforce the gate |
 | Contact form has no CAPTCHA | **Low** | Rate limited server-side; the recipient mailbox is the backstop |

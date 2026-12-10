@@ -43,7 +43,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
         totalMinor: fundraiser.totalMinor,
         donationCount: fundraiser.donationCount,
         createdAt: fundraiser.createdAt,
-        currency: "NGN",
+        currency: fundraiser.currency,
       },
     },
     { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" } },

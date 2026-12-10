@@ -46,7 +46,7 @@ export default async function FundraiserPage({ params }: { params: Promise<{ slu
   const campaign = result.fundraiser;
   const hasTarget = typeof campaign.targetMinor === "number" && campaign.targetMinor > 0;
   const percent = hasTarget ? Math.min(100, Math.round((campaign.totalMinor / campaign.targetMinor!) * 100)) : null;
-  const donateHref = `/donate?fundraiser=${encodeURIComponent(campaign.slug)}${campaign.game ? `&game=${encodeURIComponent(campaign.game)}` : ""}`;
+  const donateHref = `/donate?fundraiser=${encodeURIComponent(campaign.slug)}&currency=${campaign.currency}${campaign.game ? `&game=${encodeURIComponent(campaign.game)}` : ""}`;
 
   return (
     <main className={styles.shell}>
@@ -68,8 +68,8 @@ export default async function FundraiserPage({ params }: { params: Promise<{ slu
             <div className={styles.card}>
               <div className={styles.eyebrow} style={{ color: "var(--refi-blue-700)" }}>Confirmed total</div>
               <h2 style={{ fontFamily: "'Playfair Display',Georgia,serif", fontSize: 44, lineHeight: 1.04, margin: "6px 0" }}>
-                {formatMoney(campaign.totalMinor)}
-                {hasTarget ? <span style={{ fontSize: 22, color: "var(--refi-ink-soft)" }}> of {formatMoney(campaign.targetMinor!)}</span> : null}
+                {formatMoney(campaign.totalMinor, campaign.currency)}
+                {hasTarget ? <span style={{ fontSize: 22, color: "var(--refi-ink-soft)" }}> of {formatMoney(campaign.targetMinor!, campaign.currency)}</span> : null}
               </h2>
               <p>
                 From {campaign.donationCount} confirmed {campaign.donationCount === 1 ? "donation" : "donations"} through Paystack.
@@ -108,6 +108,6 @@ export default async function FundraiserPage({ params }: { params: Promise<{ slu
   );
 }
 
-function formatMoney(amountMinor: number) {
-  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amountMinor / 100);
+function formatMoney(amountMinor: number, currency: "NGN" | "USD") {
+  return new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amountMinor / 100);
 }
