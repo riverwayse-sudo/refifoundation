@@ -23,8 +23,8 @@ Last updated: 2026-12-10. Update the date when you change a row.
 | SEO, canonicals, sitemap | **Operational** | `npm run verify:sitemap` passes; 20 URLs; non-canonical hosts are noindexed | None |
 | Contact form | **Deployed, inactive** | `POST /api/contact` answers 503 and names the fallback mailbox | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `REFI_CONTACT_EMAIL`, `BREVO_SENDER_NAME` |
 | CMS (Supabase) | **Deployed, inactive** | `/admin` loads; `/api/cms/content` answers 401; sign-in reports that Supabase is not provisioned | Supabase project, `0003_cms_schema.sql`, `SUPABASE_*` values, one editor account |
-| Donations (Paystack) | **Deployed, inactive** | NGN/USD initialization, amount/currency verification, webhook signature checks and idempotent recording are covered by automated tests; live payment acceptance has not been exercised | `PAYSTACK_SECRET_KEY`, `0001_donations.sql`, provider approval for the Foundation's fundraising model and USD charging |
-| Fundraise campaigns | **Deployed, inactive** | NGN/USD campaign currency is validated and enforced at checkout; totals and leaderboards remain separated by currency | `0004_fundraisers.sql`, `0005_fundraiser_currency.sql` and the Supabase values |
+| Donations (Paystack) | **Deployed, inactive** | NGN/USD initialization, amount/currency verification, webhook signature checks and idempotent recording are covered by automated tests; live payment acceptance has not been exercised | `PAYSTACK_SECRET_KEY`, migrations `0001_donations.sql` and `0005_fundraiser_currency.sql`, provider approval for the Foundation's fundraising model and USD charging |
+| Fundraise campaigns | **Deployed, inactive** | NGN/USD campaign currency is validated and enforced at checkout; totals and leaderboards remain separated by currency | `0004_fundraisers.sql`, `0005_fundraiser_currency.sql`, the confirmed Supabase project and Paystack test acceptance |
 | Game scores and leaderboard | **Deployed, inactive** | `/api/games/session` answers 503 `configured:false`; `/api/scores` validates and refuses to store; `/leaderboard` states that rankings are not enabled | `SCORE_SESSION_SECRET` (32+ chars), `0002_game_scores.sql` |
 | Match Centre | **Deployed, inactive** | `/api/matches/live` answers 503 `configured:false`; `/matches` shows the unavailable message | `API_FOOTBALL_KEY`, `LIVE_SCORE_DAILY_BUDGET` |
 | CI (`verify`) | **Operational** | Install from the lockfile, lint, type check, build, sitemap, live feed, donations, games and contact checks pass on every PR | Branch protection is not enabled; this is an owner action |
@@ -40,10 +40,12 @@ Last updated: 2026-12-10. Update the date when you change a row.
    the service-role key server-only.
 3. Set `SCORE_SESSION_SECRET` to at least 32 random characters.
 4. Set the four Brevo values. Send one test enquiry and confirm it arrives.
-5. Create a Paystack account if needed. Set `PAYSTACK_SECRET_KEY` to the **test**
-   key in the Preview scope. Run the donation acceptance tests in
-   `docs/operations/provisioning-checklist.md`.
-6. Set the **live** Paystack key in the Production scope only after step 5 passes.
+5. Obtain written Paystack approval for the Foundation's nonprofit and campaign
+   fundraising model, including international and USD charging. Set the test key
+   in the approved Preview environment and run the NGN and USD acceptance tests
+   in `docs/operations/provisioning-checklist.md`.
+6. Set the **live** Paystack key in Production only after provider approval, both
+   currency acceptance tests, and the required USD settlement arrangement are confirmed.
 7. Set `API_FOOTBALL_KEY` and `LIVE_SCORE_DAILY_BUDGET` to the plan values.
 8. Confirm the scheduled-task runtime and configure `CRON_SECRET` only where
    the deployed scheduler invokes the protected cron routes. Do not assume a
