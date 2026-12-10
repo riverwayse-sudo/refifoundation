@@ -49,7 +49,10 @@ Last updated: 2026-12-10. Update the date when you change a row.
    the deployed scheduler invokes the protected cron routes. Do not assume a
    Vercel cron configuration is active on Cloudflare.
 9. Enable branch protection or a repository ruleset on `main`, requiring the
-   `verify` CI job and Cloudflare compatibility check before merge. This needs
+   `verify` CI job before merge. The Cloudflare compatibility workflow is
+   path-filtered and must be checked on application/runtime changes; it should
+   not be a required check on documentation-only changes unless its trigger is
+   changed to run on every pull request. This needs
    repository administration permission.
 10. Approve or reject the logo in PR #21. Do not recreate the mark.
 
@@ -68,8 +71,8 @@ Last updated: 2026-12-10. Update the date when you change a row.
 | Risk | Level | Note |
 | --- | --- | --- |
 | No production credentials, so no integration has been exercised live | **High** | Every acceptance row above is unverified against the real provider until the owner completes the actions |
-| Campaign creation is open to the public | **Medium** | Bounded by a per-address rate limit and field validation. There is no moderation queue; the owner hides a campaign with `status = 'hidden'` |
+| Campaign creation is open to the public | **High** | The in-memory rate limiter is per serverless instance and resets on cold starts. It is not a distributed abuse boundary. There is no moderation queue; the owner hides a campaign with `status = 'hidden'`. Add an edge-level rate limit and decide whether campaign approval is required before live fundraising. |
 | Game scores bound a claim, not honesty | **Medium** | The server knows when a round started and which game it was. A determined client can still submit a score inside the bounds |
 | Donation totals depend on webhook delivery | **Medium** | A missed webhook leaves a paid donation unrecorded until Paystack resends. Reconcile references in the Paystack dashboard |
-| No branch protection | **Medium** | A direct push to `main` would skip `verify` |
+| No branch protection | **High** | A direct push to `main` would skip `verify`; repository administration is required to enforce the gate |
 | Contact form has no CAPTCHA | **Low** | Rate limited server-side; the recipient mailbox is the backstop |
