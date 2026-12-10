@@ -268,6 +268,24 @@ async function main() {
   check("initialize rejects an invalid email", (await init({ email: "not-an-email", amount: CANONICAL_AMOUNT })).status === 400, "rejected");
   check("initialize rejects a non-integer amount", (await init({ email: "a@b.com", amount: 100.5 })).status === 400, "rejected");
 
+  const oversizedInitializeBody = JSON.stringify({
+    email: "donor@example.com",
+    amount: CANONICAL_AMOUNT,
+    padding: "x".repeat(9_000),
+  });
+  const oversizedInitialize = await fetch(`${site.origin}/api/paystack/initialize`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(oversizedInitializeBody));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  check("payment initialization rejects oversized chunked bodies without Content-Length", oversizedInitialize.status === 413, `status ${oversizedInitialize.status}`);
+
   const initOk = await init({ email: "donor@example.com", amount: CANONICAL_AMOUNT });
   const initOkBody = await initOk.json();
   check("initialize accepts a valid donation", initOk.status === 200 && Boolean(initOkBody.authorizationUrl), "started");
