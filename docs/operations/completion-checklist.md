@@ -33,10 +33,11 @@ Last updated: 2026-12-10. Update the date when you change a row.
 
 ## Owner actions, in order
 
-1. Create a Supabase project. Apply migrations `0001`, `0002`, `0003` and `0004`
-   in order. Create the `media` bucket. Create one editor account.
+1. Confirm the dedicated REFI Supabase project with the owner. Apply migrations
+   `0001` through `0005` in order. Confirm the `media` bucket and create one editor account.
 2. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in
-   Vercel, Production and Preview scopes.
+   the confirmed deployment runtime's Production and Preview environments. Keep
+   the service-role key server-only.
 3. Set `SCORE_SESSION_SECRET` to at least 32 random characters.
 4. Set the four Brevo values. Send one test enquiry and confirm it arrives.
 5. Create a Paystack account if needed. Set `PAYSTACK_SECRET_KEY` to the **test**
@@ -44,10 +45,12 @@ Last updated: 2026-12-10. Update the date when you change a row.
    `docs/operations/provisioning-checklist.md`.
 6. Set the **live** Paystack key in the Production scope only after step 5 passes.
 7. Set `API_FOOTBALL_KEY` and `LIVE_SCORE_DAILY_BUDGET` to the plan values.
-8. Set `CRON_SECRET` and confirm the Vercel cron jobs in `vercel.json` are
-   enabled on the current plan.
-9. Enable branch protection on `main` with the `verify` check required. This
-   needs a token with the `administration` scope.
+8. Confirm the scheduled-task runtime and configure `CRON_SECRET` only where
+   the deployed scheduler invokes the protected cron routes. Do not assume a
+   Vercel cron configuration is active on Cloudflare.
+9. Enable branch protection or a repository ruleset on `main`, requiring the
+   `verify` CI job and Cloudflare compatibility check before merge. This needs
+   repository administration permission.
 10. Approve or reject the logo in PR #21. Do not recreate the mark.
 
 ## What this programme changed
