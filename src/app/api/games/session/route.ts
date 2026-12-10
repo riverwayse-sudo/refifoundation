@@ -38,6 +38,12 @@ export async function POST(request: Request) {
       { status: parsed.status, headers: { "Cache-Control": "no-store" } },
     );
   }
+  if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+    return NextResponse.json(
+      { configured: sessionsConfigured(), error: "A JSON object is required." },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const body = parsed.value as { game?: unknown };
 
   const game = body.game;
