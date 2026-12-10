@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import { initializeTransaction, validateDonationAmount, isDonationCurrency, type DonationCurrency } from "@/lib/paystack";
 import { resolveAttribution } from "@/lib/donation-attribution";
 import { getFundraiser } from "@/lib/fundraisers";
+import { readJsonBody } from "@/lib/cms/request-body";
 
 export const runtime = "nodejs";
+
+const MAX_BODY_BYTES = 8 * 1_024;
 
 /**
  * Start a donation.
@@ -13,7 +16,11 @@ export const runtime = "nodejs";
  * verification can confirm later that what was paid is what was intended.
  */
 export async function POST(request: Request) {
-  let body: {
+  const parsed = await readJsonBody(request, MAX_BODY_BYTES);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: parsed.status, headers: { "Cache-Control": "no-store" } });
+  }
+  const body = parsed.value as {
     email?: unknown;
     name?: unknown;
     amount?: unknown;
@@ -23,11 +30,6 @@ export async function POST(request: Request) {
     game?: unknown;
     player?: unknown;
   };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "A valid request body is required." }, { status: 400 });
-  }
 
   const email = String(body.email ?? "").trim();
   const name = String(body.name ?? "").trim();
