@@ -113,7 +113,7 @@ let inFlight: Promise<LiveFeed> | null = null;
 async function loadFeed(): Promise<LiveFeed> {
   const now = new Date().toISOString();
   try {
-    const payloads = await Promise.all(COMPETITIONS.map(async (competition) => {
+    const results = await Promise.allSettled(COMPETITIONS.map(async (competition) => {
       const response = await fetch(`${API_BASE}/${competition.slug}/scoreboard`, {
         headers: { accept: "application/json" },
         next: { revalidate: REFRESH_SECONDS, tags: ["live-matches"] },
@@ -124,12 +124,21 @@ async function loadFeed(): Promise<LiveFeed> {
       return { competition, events: payload.events || [] };
     }));
 
-    const matches = payloads.flatMap(({ competition, events }) =>
+    const successful = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+    if (successful.length === 0) throw new Error("All scoreboard requests failed");
+
+    const matches = successful.flatMap(({ competition, events }) =>
       events.map((event) => mapEvent(event, competition))
         .filter((match): match is LiveMatch => match !== null),
     );
     matches.sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-    return { configured: true, matches, updatedAt: new Date().toISOString() };
+    const failedCount = results.length - successful.length;
+    return {
+      configured: true,
+      matches,
+      updatedAt: new Date().toISOString(),
+      ...(failedCount > 0 ? { message: "Some competition scores are temporarily unavailable." } : {}),
+    };
   } catch {
     return {
       configured: true,
