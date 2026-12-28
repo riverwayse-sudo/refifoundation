@@ -1,4 +1,4 @@
-# AGENTS.md — REFI Foundation website
+# AGENTS.md — REFI Foundation website\n\n## Mandatory engineering governance\n\nBefore planning or changing code, read [the REFI Engineering Constitution](docs/engineering/ENGINEERING-CONSTITUTION.md) and the relevant standards linked from [the engineering index](docs/engineering/README.md). The Constitution governs prioritisation, architecture, implementation, evidence, independent validation, security, release approval and closure. These rules supplement this file; they do not override its REFI-specific architecture constraints. If a conflict appears, preserve the more restrictive safety requirement and record the conflict for owner review.
 
 Next.js 16 (App Router, React 19, TypeScript), deployed on Vercel (production branch `main`; feature-branch previews are disabled; `staging` is the controlled preview lane).
 Canonical host: `https://www.refifoundation.com` (apex 308-redirects to `www`).
