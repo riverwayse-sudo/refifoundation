@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createFundraiser, listFundraisers, validateFundraiser } from "@/lib/fundraisers";
 import { rateLimit } from "@/lib/cms/rate-limit";
+import { readJsonBody } from "@/lib/cms/request-body";
 
 export const runtime = "nodejs";
 
@@ -49,17 +50,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
-    return NextResponse.json({ ok: false, error: "The request is too large." }, { status: 413 });
+  // Enforce the byte ceiling while reading the stream. Content-Length alone
+  // is not a security boundary because clients can omit or misstate it.
+  const body = await readJsonBody(request, MAX_BODY_BYTES);
+  if (!body.ok) {
+    return NextResponse.json({ ok: false, error: body.error }, { status: body.status });
   }
-
-  let payload: unknown;
-  try {
-    payload = await request.json();
-  } catch {
-    return NextResponse.json({ ok: false, error: "A valid JSON body is required." }, { status: 400 });
-  }
+  const payload = body.value;
 
   const checked = validateFundraiser(payload);
   if (!checked.ok) {

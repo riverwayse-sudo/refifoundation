@@ -50,3 +50,17 @@ test("rejects invalid UTF-8 and malformed JSON", async () => {
   assert.equal(malformedResult.ok, false);
   if (!malformedResult.ok) assert.equal(malformedResult.status, 400);
 });
+
+test("rejects an oversized streamed body when Content-Length is absent", async () => {
+  const request = new Request("https://refi.test/api/fundraisers", {
+    method: "POST",
+    body: JSON.stringify({ story: "x".repeat(512) }),
+  });
+  assert.equal(request.headers.has("content-length"), false);
+  const result = await readJsonBody(request, 128);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.status, 413);
+    assert.equal(result.error, "Request body is too large.");
+  }
+});
