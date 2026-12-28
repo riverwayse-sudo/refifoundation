@@ -10,10 +10,10 @@
 |---|---|---|
 | Repository | Accessible; default branch `main` | `riverwayse-sudo/refifoundation` |
 | Production baseline | `12eb222` | Main commit inspected |
-| Production deployment | Vercel deployment status reported success | GitHub commit status on `12eb222`; does not certify every integration |
+| Production deployment | Historical Vercel deployment status reported success on the baseline commit; current active runtime not independently verified | Baseline commit status does not establish the current deployment target, environment bindings or operational integrations |
 | CI workflow | `verify` runs on pull requests and pushes to `main` | `.github/workflows/ci.yml` |
 | Branch protection | Documented as not enabled | Owner action; available GitHub credentials previously lacked administration permission |
-| Preview lane | `staging` is the controlled preview lane | Feature-branch previews are disabled |
+| Preview lane | Repository records identify `staging` as the controlled preview lane; current provider configuration not independently rechecked | Confirm active preview deployment and access controls before browser acceptance |
 | Cost policy | Free-tier and open-source operation | Do not enable paid services or provider upgrades without owner approval |
 | Data boundary | Dedicated REFI Supabase only | Never use Valoria's Supabase project |
 
@@ -26,7 +26,7 @@ CI status below is based on the latest observed check-run state for each PR head
 | [#63](https://github.com/riverwayse-sudo/refifoundation/pull/63) | Reject malformed UTF-8 in contact requests; test malformed byte sequences and valid Unicode | CI + Cloudflare compatibility checks running on `9f647b2` | Confirm both checks pass; contact endpoint remains inactive until mail provider is provisioned | Security hygiene |
 | [#62](https://github.com/riverwayse-sudo/refifoundation/pull/62) | Bound game-session request bodies | Passed | Duplicate of the bounded reader and game-session route protection already present in #58; retain one implementation path and do not merge independently | Superseded / duplicate |
 | [#61](https://github.com/riverwayse-sudo/refifoundation/pull/61) | Bound fundraiser request bodies | Passed | Duplicate of the bounded reader and fundraiser route protection already present in #58; retain one implementation path and do not merge independently | Superseded / duplicate |
-| [#60](https://github.com/riverwayse-sudo/refifoundation/pull/60) | Engineering Constitution | Passed | Review the documentation diff; merge only after checks pass and owner approval | Critical path |
+| [#60](https://github.com/riverwayse-sudo/refifoundation/pull/60) | Engineering Constitution | In progress on updated head `880e258` | Recheck CI on this exact head; review the updated hosting-evidence qualification; merge only after checks pass and explicit owner approval | Critical path |
 | [#59](https://github.com/riverwayse-sudo/refifoundation/pull/59) | ESPN Match Centre feed | Passed | Confirm applicable reuse terms; independently verify Nigerian league endpoint availability; test partial-provider failure and stale states | Risk control |
 | [#58](https://github.com/riverwayse-sudo/refifoundation/pull/58) | NGN/USD donations and fundraisers; verified USD webhook persistence/replay, campaign-currency mismatch, and malformed signed webhook-shape coverage | Passed on `0b2f441` (CI + Cloudflare compatibility) | Confirm Paystack approval and USD settlement eligibility; owner applies migration `0005`; complete provider-backed acceptance before enabling live USD. #61/#62 overlap with request-body protections in this PR and must be reconciled before merge | Mission and funding path |
 | [#57](https://github.com/riverwayse-sudo/refifoundation/pull/57) | Design engineering framework | Passed | Complete browser-based visual acceptance at documented responsive widths | Mission and funding path |
@@ -66,7 +66,7 @@ The workflow is useful evidence of automated checks. It does not replace browser
 
 ## 5. Next execution order
 
-1. Review and approve PR #60; its CI has passed on the recorded head.
+1. Recheck CI for PR #60 on updated head `880e258`; complete the documentation review and obtain explicit owner approval before any merge.
 2. Keep #61 and #62 out of the merge path: their bounded-reader protections are already implemented and tested in #58. Do not merge duplicate changes independently. PR #58 also has regression coverage for signed JSON `null` and array webhook bodies.
 3. Complete CI verification for PR #63's malformed UTF-8 and valid Unicode regression cases; keep contact service activation separate from code readiness.
 4. Keep #53/#55 out of the release path until their overlapping checklists and historical owner-handover statements are reconciled against the current #58 provisioning record; do not treat either historical snapshot as current evidence.
