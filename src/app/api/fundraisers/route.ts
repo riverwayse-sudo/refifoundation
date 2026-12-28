@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createFundraiser, listFundraisers, validateFundraiser } from "@/lib/fundraisers";
-import { rateLimit } from "@/lib/cms/rate-limit";
+import { clientKey, rateLimit } from "@/lib/cms/rate-limit";
 import { readJsonBody } from "@/lib/cms/request-body";
 
 export const runtime = "nodejs";
@@ -34,15 +34,11 @@ export async function GET() {
  * total. Totals come only from confirmed payments.
  */
 export async function POST(request: Request) {
-  const forwarded = (request.headers.get("x-forwarded-for") || "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-  const ip = forwarded.at(-1) || request.headers.get("x-real-ip")?.trim() || "unknown";
+  const client = clientKey(request, "fundraiser:create");
 
   // Three new campaigns an hour from one address is generous for a person and
   // useless for a script.
-  const limit = rateLimit(`fundraiser:create:${ip}`, 3, 60 * 60 * 1000);
+  const limit = rateLimit(client, 3, 60 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
       { ok: false, error: "Too many campaigns created from this connection. Please try again later." },
