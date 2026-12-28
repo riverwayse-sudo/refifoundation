@@ -62,11 +62,14 @@ function numeric(value: string | number | null | undefined): number | null {
 
 function mapStatus(typeName = "", state = "", completed = false): MatchStatus {
   const value = typeName.toUpperCase();
-  if (completed || state === "post" || value.includes("FINAL")) return "FT";
-  if (value.includes("HALFTIME")) return "HT";
+  // Explicit exceptional states take precedence over ESPN's generic
+  // completed/state flags. Postponed and cancelled events may be marked
+  // completed by the provider but must never be presented as full-time.
   if (value.includes("SUSPENDED") || value.includes("DELAYED")) return "INT";
   if (value.includes("POSTPONED")) return "PST";
   if (value.includes("CANCEL")) return "CANC";
+  if (completed || state === "post" || value.includes("FINAL")) return "FT";
+  if (value.includes("HALFTIME")) return "HT";
   if (value.includes("IN_PROGRESS") || value.includes("INPROGRESS") || state === "in") return "LIVE";
   if (state === "pre" || value.includes("SCHEDULED")) return "NS";
   return "UNKNOWN";
