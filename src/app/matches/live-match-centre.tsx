@@ -9,10 +9,46 @@ type Feed = { configured: boolean; matches: LiveMatch[]; updatedAt?: string; mes
 // requests. 90 seconds keeps the display fresh without hammering the route.
 const POLL_MS = 90_000;
 
-// Defined outside the component so an effect never calls a state-setting
-// closure synchronously; state is only touched once the request resolves.
-function requestFeed(signal: AbortSignal): Promise<Feed> {
-  return fetch("/api/matches/live", { cache: "no-store", signal }).then((response) => response.json() as Promise<Feed>);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isTeam(value: unknown): boolean {
+  return isRecord(value)
+    && typeof value.name === "string"
+    && (value.id === null || typeof value.id === "number")
+    && (value.logo === null || typeof value.logo === "string");
+}
+
+function isLiveMatch(value: unknown): value is LiveMatch {
+  return isRecord(value)
+    && typeof value.fixtureId === "number"
+    && typeof value.competition === "string"
+    && (value.country === null || typeof value.country === "string")
+    && typeof value.kickoff === "string"
+    && typeof value.status === "string"
+    && typeof value.statusLabel === "string"
+    && isTeam(value.home)
+    && isTeam(value.away)
+    && (value.homeScore === null || typeof value.homeScore === "number")
+    && (value.awayScore === null || typeof value.awayScore === "number");
+}
+
+// Validate the API boundary before rendering. A proxy error page, non-2xx
+// response, or malformed payload must become a refresh error, not a React crash.
+async function requestFeed(signal: AbortSignal): Promise<Feed> {
+  const response = await fetch("/api/matches/live", { cache: "no-store", signal });
+  if (!response.ok) throw new Error(`Match feed request failed: ${response.status}`);
+
+  const payload: unknown = await response.json();
+  if (!isRecord(payload)
+    || typeof payload.configured !== "boolean"
+    || !Array.isArray(payload.matches)
+    || !payload.matches.every(isLiveMatch)) {
+    throw new Error("Match feed returned an invalid response.");
+  }
+
+  return payload as Feed;
 }
 
 function Team({ name, logo }: { name: string; logo: string | null }) {
@@ -107,7 +143,7 @@ export default function LiveMatchCentre() {
       </div>
       {loading ? <p className="refi-match-notice" role="status">Checking live fixtures…</p> :
         !feed.configured ? <div className="refi-match-notice"><strong>Live scores are unavailable.</strong><p>{refreshError || feed.message || "The match feed will appear here once the data provider is configured."}</p></div> :
-        feed.budgetExhausted ? <div className="refi-match-notice"><strong>Today&apos;s live-score limit has been reached.</strong><p>{feed.message}</p></div> :
+        feed.budgetExhausted ? <div className="refi-match-notice"><strong>Today's live-score limit has been reached.</strong><p>{feed.message}</p></div> :
         feed.message && feed.matches.length === 0 ? <div className="refi-match-notice"><strong>Live scores are temporarily unavailable.</strong><p>{feed.message}</p></div> :
         feed.matches.length === 0 ? <div className="refi-match-notice"><strong>No live matches at the moment.</strong><p>Check back during scheduled fixtures. Scores are refreshed automatically.</p></div> :
         <div className="refi-match-grid">{feed.matches.map((match) => <MatchCard key={match.fixtureId} match={match} />)}</div>}
