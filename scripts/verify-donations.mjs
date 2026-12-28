@@ -87,6 +87,31 @@ function startMockSupabase() {
       };
       if (storeMode === "unreachable") { req.socket.destroy(); return; }
 
+
+      if (req.method === "GET" && url.pathname === "/rest/v1/fundraisers") {
+        const select = url.searchParams.get("select");
+        if (select === "slug") {
+          send(200, [{ slug: "usd-campaign-0001" }]);
+        } else {
+          send(200, [{ story: null }]);
+        }
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/rest/v1/fundraiser_totals") {
+        send(200, [{
+          slug: "usd-campaign-0001",
+          title: "USD campaign",
+          organiser_name: "REFI",
+          game: null,
+          target_minor: null,
+          status: "active",
+          created_at: "2026-12-01T00:00:00.000Z",
+          total_minor: 0,
+          donation_count: 0,
+          currency: "USD",
+        }]);
+        return;
+      }
       if (req.method === "POST" && url.pathname === "/rest/v1/donations") {
         const chunks = [];
         for await (const c of req) chunks.push(c);
@@ -297,6 +322,14 @@ async function main() {
   check("USD initialization sends cents and expected currency metadata", lastInitializeBody?.currency === "USD" && lastInitializeBody?.amount === "500" && lastInitializeBody?.metadata?.expected_currency === "USD" && lastInitializeBody?.metadata?.expected_amount_minor === 500, JSON.stringify({ currency: lastInitializeBody?.currency, amount: lastInitializeBody?.amount, metadata: lastInitializeBody?.metadata }));
   check("unsupported currency is rejected", (await init({ email: "donor@example.com", amount: 500, currency: "EUR" })).status === 400, "rejected");
   check("USD amount below Paystack minimum is rejected", (await init({ email: "donor@example.com", amount: 100, currency: "USD" })).status === 400, "rejected");
+
+  const wrongCampaignCurrency = await init({
+    email: "donor@example.com",
+    amount: CANONICAL_AMOUNT,
+    currency: "NGN",
+    fundraiser: "usd-campaign-0001",
+  });
+  check("campaign checkout rejects a currency different from its campaign", wrongCampaignCurrency.status === 400, `status ${wrongCampaignCurrency.status}`);
 
   // Fundraiser creation must enforce its byte ceiling while reading the stream,
   // not only trust a caller-supplied Content-Length header.
