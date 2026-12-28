@@ -35,7 +35,9 @@ export default function LiveMatchCentre() {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const mounted = useRef(true);
+  const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -50,17 +52,26 @@ export default function LiveMatchCentre() {
     const controller = new AbortController();
 
     const load = () => {
+      // Visibility changes and the interval can fire close together. Keep one
+      // browser request in flight so an older response cannot overwrite newer
+      // data and repeated events cannot pile up requests.
+      if (activeRequest.current) return;
+      activeRequest.current = controller;
       requestFeed(controller.signal)
         .then((result) => {
           if (controller.signal.aborted || !mounted.current) return;
           setFeed(result);
+          setRefreshError(result.message || null);
           setLastUpdated(result.updatedAt || new Date().toISOString());
         })
         .catch(() => {
           if (controller.signal.aborted || !mounted.current) return;
-          setFeed({ configured: false, matches: [], message: "We could not refresh the match feed. Please try again shortly." });
+          // Preserve the last successful scores. A transient network failure
+          // must not make valid, timestamped data disappear.
+          setRefreshError("We could not refresh the match feed. Showing the last available update.");
         })
         .finally(() => {
+          if (activeRequest.current === controller) activeRequest.current = null;
           if (!controller.signal.aborted && mounted.current) setLoading(false);
         });
     };
@@ -74,6 +85,7 @@ export default function LiveMatchCentre() {
 
     return () => {
       controller.abort();
+      if (activeRequest.current === controller) activeRequest.current = null;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
@@ -98,6 +110,7 @@ export default function LiveMatchCentre() {
         feed.budgetExhausted ? <div className="refi-match-notice"><strong>Today&apos;s live-score limit has been reached.</strong><p>{feed.message}</p></div> :
         feed.matches.length === 0 ? <div className="refi-match-notice"><strong>No live matches at the moment.</strong><p>Check back during scheduled fixtures. Scores are refreshed automatically.</p></div> :
         <div className="refi-match-grid">{feed.matches.map((match) => <MatchCard key={match.fixtureId} match={match} />)}</div>}
+      {refreshError && feed.matches.length > 0 && <p className="refi-match-notice" role="status">{refreshError}</p>}
       {lastUpdated && <p className="refi-match-updated">Last checked {new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date(lastUpdated))} WAT</p>}
     </section>
   );
