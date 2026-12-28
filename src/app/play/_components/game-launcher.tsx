@@ -4,6 +4,7 @@ import Link from "next/link";
 import { HeartHandshake, Share2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameDefinition } from "@/lib/games/types";
+import { requestGameSession } from "@/lib/games/session-client";
 import { BrainBattle } from "./brain-battle";
 import { CharityPenalty } from "./charity-penalty";
 import { MemoryMatch } from "./memory-match";
@@ -93,34 +94,18 @@ export function GameLauncher({ game }: { game: GameDefinition }) {
     // A restarted round must not inherit a late response from the previous
     // session request. Abort it and bind the next token to this round only.
     sessionRequest.current?.abort();
-    const controller = new AbortController();
+    const request = requestGameSession(game.slug);
+    const controller = request.controller;
     sessionRequest.current = controller;
     session.current = null;
     setSessionStatus("requesting");
     setSubmission({ kind: "idle" });
 
-    void fetch("/api/games/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ game: game.slug }),
-      signal: controller.signal,
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { token?: unknown } | null) => {
-        if (controller.signal.aborted) return;
-        if (body && typeof body.token === "string") {
-          session.current = { token: body.token };
-          setSessionStatus("ready");
-        } else {
-          session.current = null;
-          setSessionStatus("unavailable");
-        }
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        session.current = null;
-        setSessionStatus("unavailable");
-      });
+    void request.promise.then((nextSession) => {
+      if (controller.signal.aborted) return;
+      session.current = nextSession;
+      setSessionStatus(nextSession ? "ready" : "unavailable");
+    });
   }, [game.slug]);
 
   const onFinish = useCallback((next: GameResult) => {
