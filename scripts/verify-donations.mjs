@@ -370,6 +370,12 @@ async function main() {
 
   const tamperedBody = JSON.stringify({ event: "charge.success", data: { reference: REFERENCE, status: "success", amount: 1 } });
   check("tampered body with a valid signature is rejected", (await postWebhook(site.origin, tamperedBody, sign(rawBody))).status === 401, "rejected");
+  const signedNullEvent = "null";
+  const nullEventResponse = await postWebhook(site.origin, signedNullEvent, sign(signedNullEvent));
+  check("signed JSON null webhook is safely ignored", nullEventResponse.status === 200 && nullEventResponse.body.ignored === "invalid event shape", JSON.stringify(nullEventResponse.body));
+  const signedArrayEvent = "[]";
+  const arrayEventResponse = await postWebhook(site.origin, signedArrayEvent, sign(signedArrayEvent));
+  check("signed JSON array webhook is safely ignored", arrayEventResponse.status === 200 && arrayEventResponse.body.ignored === "invalid event shape", JSON.stringify(arrayEventResponse.body));
 
   // 9. A valid webhook records exactly once.
   storedRows = [];
