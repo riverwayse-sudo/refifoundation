@@ -1,6 +1,6 @@
 # REFI Foundation engineering scoreboard
 
-**Snapshot date:** 28 December 2026 (updated after payment-integrity and malformed-webhook checks on PR #58)  
+**Snapshot date:** 28 December 2026 (updated after request-body overlap, operations-handover reconciliation and contact UTF-8 regression expansion)  
 **Baseline:** `main` at `12eb22224572e48dd62fb7486728f34c1640c93a`  
 **Purpose:** Initial witness-state register. Refresh this file from live repository, CI, provider and deployment evidence before making merge or release decisions.
 
@@ -23,7 +23,7 @@ CI status below is based on the latest observed check-run state for each PR head
 
 | PR | Work | CI at snapshot | Outstanding acceptance / dependency | Priority |
 |---|---|---|---|---|
-| [#63](https://github.com/riverwayse-sudo/refifoundation/pull/63) | Reject invalid UTF-8 in contact requests | Passed | Review strict decoder behaviour; contact endpoint remains inactive until mail provider is provisioned | Security hygiene |
+| [#63](https://github.com/riverwayse-sudo/refifoundation/pull/63) | Reject malformed UTF-8 in contact requests; test malformed byte sequences and valid Unicode | CI + Cloudflare compatibility checks running on `9f647b2` | Confirm both checks pass; contact endpoint remains inactive until mail provider is provisioned | Security hygiene |
 | [#62](https://github.com/riverwayse-sudo/refifoundation/pull/62) | Bound game-session request bodies | Passed | Duplicate of the bounded reader and game-session route protection already present in #58; retain one implementation path and do not merge independently | Superseded / duplicate |
 | [#61](https://github.com/riverwayse-sudo/refifoundation/pull/61) | Bound fundraiser request bodies | Passed | Duplicate of the bounded reader and fundraiser route protection already present in #58; retain one implementation path and do not merge independently | Superseded / duplicate |
 | [#60](https://github.com/riverwayse-sudo/refifoundation/pull/60) | Engineering Constitution | Passed | Review the documentation diff; merge only after checks pass and owner approval | Critical path |
@@ -68,7 +68,7 @@ The workflow is useful evidence of automated checks. It does not replace browser
 
 1. Review and approve PR #60; its CI has passed on the recorded head.
 2. Keep #61 and #62 out of the merge path: their bounded-reader protections are already implemented and tested in #58. Do not merge duplicate changes independently. PR #58 also has regression coverage for signed JSON `null` and array webhook bodies.
-3. Review PR #63's strict UTF-8 handling and keep contact service activation separate from code readiness.
+3. Complete CI verification for PR #63's malformed UTF-8 and valid Unicode regression cases; keep contact service activation separate from code readiness.
 4. Keep #53/#55 out of the release path until their overlapping checklists and historical owner-handover statements are reconciled against the current #58 provisioning record; do not treat either historical snapshot as current evidence.
 5. Review the game and responsive fixes (#52 and #54) against current `main`; complete browser acceptance, including a deliberately delayed session response followed by restart.
 6. Complete browser acceptance for the design and Play for Impact work (#57 and #56).
