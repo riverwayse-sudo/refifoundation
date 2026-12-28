@@ -1,6 +1,6 @@
 # REFI Foundation engineering scoreboard
 
-**Snapshot date:** 28 December 2026  
+**Snapshot date:** 28 December 2026 (updated after CI verification of PRs #61–#63)  
 **Baseline:** `main` at `12eb22224572e48dd62fb7486728f34c1640c93a`  
 **Purpose:** Initial witness-state register. Refresh this file from live repository, CI, provider and deployment evidence before making merge or release decisions.
 
@@ -23,7 +23,10 @@ CI status below is based on the latest observed check-run state for each PR head
 
 | PR | Work | CI at snapshot | Outstanding acceptance / dependency | Priority |
 |---|---|---|---|---|
-| [#60](https://github.com/riverwayse-sudo/refifoundation/pull/60) | Engineering Constitution | Queued | Complete CI; review the documentation diff; merge only after checks pass and owner approval | Critical path |
+| [#63](https://github.com/riverwayse-sudo/refifoundation/pull/63) | Reject invalid UTF-8 in contact requests | Passed | Review strict decoder behaviour; contact endpoint remains inactive until mail provider is provisioned | Security hygiene |
+| [#62](https://github.com/riverwayse-sudo/refifoundation/pull/62) | Bound game-session request bodies | Passed | Overlaps with equivalent hardening in #58; reconcile before either implementation is merged | Security hygiene |
+| [#61](https://github.com/riverwayse-sudo/refifoundation/pull/61) | Bound fundraiser request bodies | Passed | Overlaps with equivalent hardening in #58; reconcile before either implementation is merged | Security hygiene |
+| [#60](https://github.com/riverwayse-sudo/refifoundation/pull/60) | Engineering Constitution | Passed | Review the documentation diff; merge only after checks pass and owner approval | Critical path |
 | [#59](https://github.com/riverwayse-sudo/refifoundation/pull/59) | ESPN Match Centre feed | Passed | Confirm applicable reuse terms; independently verify Nigerian league endpoint availability; test partial-provider failure and stale states | Risk control |
 | [#58](https://github.com/riverwayse-sudo/refifoundation/pull/58) | NGN/USD donations and fundraisers | Passed | Confirm Paystack approval and USD settlement eligibility; owner applies migration `0005`; complete provider-backed acceptance before enabling live USD | Mission and funding path |
 | [#57](https://github.com/riverwayse-sudo/refifoundation/pull/57) | Design engineering framework | Passed | Complete browser-based visual acceptance at documented responsive widths | Mission and funding path |
@@ -63,12 +66,14 @@ The workflow is useful evidence of automated checks. It does not replace browser
 
 ## 5. Next execution order
 
-1. Complete and review PR #60; confirm the CI result on its final head commit.
-2. Reconcile the current operations and provisioning records in #53 and #55.
-3. Review the low-risk game and responsive fixes (#52 and #54) against current `main`.
-4. Complete the browser acceptance for the design and Play for Impact work (#57 and #56).
-5. Resolve the external provider and owner prerequisites for donations (#58) and Match Centre (#59).
-6. Refresh this scoreboard with exact commit, CI, preview, provider and owner-approval evidence before each merge or release decision.
+1. Review and approve PR #60; its CI has passed on the recorded head.
+2. Reconcile #61 and #62 against the equivalent request-body protections in #58; do not merge duplicate changes independently.
+3. Review PR #63's strict UTF-8 handling and keep contact service activation separate from code readiness.
+4. Reconcile the operations and provisioning records in #53 and #55.
+5. Review the game and responsive fixes (#52 and #54) against current `main`; complete browser acceptance.
+6. Complete browser acceptance for the design and Play for Impact work (#57 and #56).
+7. Resolve the external provider and owner prerequisites for donations (#58) and Match Centre (#59).
+8. Refresh this scoreboard with exact commit, CI, preview, provider and owner-approval evidence before each merge or release decision.
 
 ## 6. Evidence discipline
 
