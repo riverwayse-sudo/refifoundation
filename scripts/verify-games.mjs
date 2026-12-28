@@ -106,6 +106,64 @@ async function verifyRules() {
   const { resolvePenalty, penaltyScore, keeperDive, PENALTY_TAKERS } = await import(mod("penalty"));
   const { validateScoreSubmission, validateDisplayName, sanitiseDisplayName, allowRequest, MAX_SCORE_BODY_BYTES } = await import(mod("scores"));
 
+  // Session registration must ignore a response that arrives after a round is
+  // replaced. The fake fetch intentionally resolves after abort to exercise the
+  // stale-response guard rather than relying on fetch's abort timing.
+  const { requestGameSession } = await import(mod("session-client"));
+  let resolveLateSession;
+  const lateFetch = () => new Promise((resolve) => { resolveLateSession = resolve; });
+  const staleRequest = requestGameSession("stack-it", lateFetch);
+  staleRequest.controller.abort();
+  resolveLateSession({ ok: true, json: async () => ({ token: "stale-token" }) });
+  check("an aborted round cannot accept a late session token",
+    await staleRequest.promise === null, "late response discarded");
+
+  const validRequest = requestGameSession("stack-it", async () => ({
+    ok: true,
+    json: async () => ({ token: "current-token" }),
+  }));
+  check("a current round accepts a valid server session",
+    (await validRequest.promise)?.token === "current-token", "current token accepted");
+
+  const invalidRequest = requestGameSession("stack-it", async () => ({
+    ok: true,
+    json: async () => ({ token: 42 }),
+  }));
+  check("a malformed session response fails closed",
+    await invalidRequest.promise === null, "no token accepted");
+
+  // Abort can happen after fetch resolves but while response.json() is still
+  // pending. The token must remain unusable in that second asynchronous window.
+  let resolvePendingBody;
+  let capturedSignal;
+  const parsingRequest = requestGameSession("stack-it", async (_url, init) => {
+    capturedSignal = init?.signal;
+    return {
+      ok: true,
+      json: () => new Promise((resolve) => { resolvePendingBody = resolve; }),
+    };
+  });
+  await Promise.resolve();
+  check("session request forwards its abort signal", capturedSignal === parsingRequest.controller.signal, "signal forwarded");
+  parsingRequest.controller.abort();
+  resolvePendingBody({ token: "late-during-json-token" });
+  check("an abort during response parsing also discards the token",
+    await parsingRequest.promise === null, "parsed late response discarded");
+
+  const primitiveRequest = requestGameSession("stack-it", async () => ({
+    ok: true,
+    json: async () => "not-an-object",
+  }));
+  check("a primitive session response fails closed",
+    await primitiveRequest.promise === null, "primitive response rejected");
+
+  const failedRequest = requestGameSession("stack-it", async () => ({
+    ok: false,
+    json: async () => ({ token: "must-not-be-used" }),
+  }));
+  check("an unsuccessful HTTP response cannot issue a session",
+    await failedRequest.promise === null, "non-2xx response rejected");
+
   // The four required games must all exist and be playable.
   const required = ["memory-match", "brain-battle", "stack-it", "charity-penalty"];
   check("all four required games are published", required.every((slug) => getGame(slug)), required.join(", "));
