@@ -11,6 +11,7 @@ import { rmSync } from "node:fs";
 
 const expectedPaths = ["/eng.1/scoreboard", "/uefa.champions/scoreboard", "/nga.1/scoreboard"];
 const hits = new Map();
+let scenario = "healthy";
 
 const event = (id, home, away, scoreHome, scoreAway, statusName, state, detail) => ({
   id: String(id),
@@ -29,6 +30,16 @@ function startMockProvider() {
     const server = createServer((req, res) => {
       const path = new URL(req.url, "http://localhost").pathname;
       hits.set(path, (hits.get(path) || 0) + 1);
+      if (scenario === "all-fail" || (scenario === "partial-fail" && path.startsWith("/nga.1/"))) {
+        res.writeHead(503, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "simulated provider outage" }));
+        return;
+      }
+      if (scenario === "malformed" && path.startsWith("/eng.1/")) {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ events: {} }));
+        return;
+      }
       const events = path.startsWith("/eng.1/")
         ? [event(1001, "Arsenal", "Chelsea", "2", "1", "STATUS_IN_PROGRESS", "in", "63'")]
         : path.startsWith("/nga.1/")
@@ -88,45 +99,77 @@ async function stopSite(child) {
   ]);
 }
 
+async function runScenario(server, port, name, expected) {
+  scenario = name;
+  hits.clear();
+  const site = await startSite({
+    FOOTBALL_API_BASE: `http://127.0.0.1:${port}`,
+    FOOTBALL_REFRESH_SECONDS: "120",
+  });
+  try {
+    const response = await fetch(`${site.origin}/api/matches/live`);
+    const body = await response.json();
+    const passed = expected(body, response);
+    console.log(`  ${passed ? "ok  " : "FAIL"} ${name}`);
+    if (!passed) process.exitCode = 1;
+    return body;
+  } finally {
+    await stopSite(site.child);
+    rmSync(".next/cache", { recursive: true, force: true });
+  }
+}
+
 async function main() {
   console.log("building…");
   await run("npx", ["next", "build"]);
 
   const { server, port } = await startMockProvider();
-  const site = await startSite({
-    FOOTBALL_API_BASE: `http://127.0.0.1:${port}`,
-    FOOTBALL_REFRESH_SECONDS: "120",
-  });
-
   try {
-    const first = await fetch(`${site.origin}/api/matches/live`);
-    const firstBody = await first.json();
-    const second = await fetch(`${site.origin}/api/matches/live`);
-    const secondBody = await second.json();
+    const healthy = await runScenario(server, port, "healthy feed maps fixtures and competition states", (body) => {
+      const names = body.matches.map((match) => match.home.name);
+      const statuses = body.matches.map((match) => match.status);
+      const totalHits = [...hits.values()].reduce((sum, count) => sum + count, 0);
+      return body.configured === true
+        && body.matches.length === 3
+        && names.includes("Arsenal")
+        && body.matches.some((match) => match.homeScore === 2 && match.awayScore === 1)
+        && ["LIVE", "HT", "NS"].every((status) => statuses.includes(status))
+        && expectedPaths.every((path) => hits.get(path) === 1)
+        && totalHits === 3
+        && !body.message;
+    });
 
-    const totalHits = [...hits.values()].reduce((sum, count) => sum + count, 0);
-    const pathsCorrect = expectedPaths.every((path) => hits.get(path) === 1);
-    const names = firstBody.matches.map((match) => match.home.name);
-    const statuses = firstBody.matches.map((match) => match.status);
+    // A second read in the same server process must reuse Next's fetch cache.
+    scenario = "healthy";
+    hits.clear();
+    const cacheSite = await startSite({
+      FOOTBALL_API_BASE: `http://127.0.0.1:${port}`,
+      FOOTBALL_REFRESH_SECONDS: "120",
+    });
+    try {
+      await fetch(`${cacheSite.origin}/api/matches/live`);
+      const before = [...hits.values()].reduce((sum, count) => sum + count, 0);
+      await fetch(`${cacheSite.origin}/api/matches/live`);
+      const after = [...hits.values()].reduce((sum, count) => sum + count, 0);
+      const passed = before === 3 && after === 3;
+      console.log(`  ${passed ? "ok  " : "FAIL"} cached request does not refetch upstream`);
+      if (!passed) process.exitCode = 1;
+    } finally {
+      await stopSite(cacheSite.child);
+      rmSync(".next/cache", { recursive: true, force: true });
+    }
 
-    const checks = [
-      ["all three competition endpoints are requested once", pathsCorrect && totalHits === 3],
-      ["feed is enabled without an API key", firstBody.configured === true],
-      ["all competition matches are mapped", firstBody.matches.length === 3],
-      ["team names and scores are mapped", names.includes("Arsenal") && firstBody.matches.some((match) => match.homeScore === 2 && match.awayScore === 1)],
-      ["live, halftime and scheduled states are mapped", statuses.includes("LIVE") && statuses.includes("HT") && statuses.includes("NS")],
-      ["cached request does not refetch upstream", [...hits.values()].reduce((sum, count) => sum + count, 0) === 3],
-      ["no provider error is reported for valid data", !firstBody.message && !secondBody.message],
-    ];
+    await runScenario(server, port, "partial provider outage preserves successful competitions", (body) =>
+      body.configured === true && body.matches.length === 2
+      && Boolean(body.message) && body.matches.every((match) => match.home.name !== "Enyimba"));
 
-    for (const [name, passed] of checks) console.log(`  ${passed ? "ok  " : "FAIL"} ${name}`);
-    const failed = checks.filter(([, passed]) => !passed);
-    console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);
-    if (failed.length) process.exitCode = 1;
+    await runScenario(server, port, "malformed provider payload is rejected without fabricated fixtures", (body) =>
+      body.configured === true && body.matches.length === 2
+      && Boolean(body.message) && body.matches.every((match) => match.home.name !== "Home team"));
+
+    await runScenario(server, port, "complete provider outage returns honest unavailable state", (body) =>
+      body.configured === true && body.matches.length === 0 && Boolean(body.message));
   } finally {
-    await stopSite(site.child);
     server.close();
   }
 }
-
-main().catch((error) => { console.error(error); process.exit(1); });
