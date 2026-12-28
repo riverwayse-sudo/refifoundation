@@ -24,8 +24,8 @@ CI status below is based on the latest observed check-run state for each PR head
 | PR | Work | CI at snapshot | Outstanding acceptance / dependency | Priority |
 |---|---|---|---|---|
 | [#63](https://github.com/riverwayse-sudo/refifoundation/pull/63) | Reject invalid UTF-8 in contact requests | Passed | Review strict decoder behaviour; contact endpoint remains inactive until mail provider is provisioned | Security hygiene |
-| [#62](https://github.com/riverwayse-sudo/refifoundation/pull/62) | Bound game-session request bodies | Passed | Overlaps with equivalent hardening in #58; reconcile before either implementation is merged | Security hygiene |
-| [#61](https://github.com/riverwayse-sudo/refifoundation/pull/61) | Bound fundraiser request bodies | Passed | Overlaps with equivalent hardening in #58; reconcile before either implementation is merged | Security hygiene |
+| [#62](https://github.com/riverwayse-sudo/refifoundation/pull/62) | Bound game-session request bodies | Passed | Duplicate of the bounded reader and game-session route protection already present in #58; retain one implementation path and do not merge independently | Superseded / duplicate |
+| [#61](https://github.com/riverwayse-sudo/refifoundation/pull/61) | Bound fundraiser request bodies | Passed | Duplicate of the bounded reader and fundraiser route protection already present in #58; retain one implementation path and do not merge independently | Superseded / duplicate |
 | [#60](https://github.com/riverwayse-sudo/refifoundation/pull/60) | Engineering Constitution | Passed | Review the documentation diff; merge only after checks pass and owner approval | Critical path |
 | [#59](https://github.com/riverwayse-sudo/refifoundation/pull/59) | ESPN Match Centre feed | Passed | Confirm applicable reuse terms; independently verify Nigerian league endpoint availability; test partial-provider failure and stale states | Risk control |
 | [#58](https://github.com/riverwayse-sudo/refifoundation/pull/58) | NGN/USD donations and fundraisers; verified USD webhook persistence/replay, campaign-currency mismatch, and malformed signed webhook-shape coverage | Passed on `0b2f441` (CI + Cloudflare compatibility) | Confirm Paystack approval and USD settlement eligibility; owner applies migration `0005`; complete provider-backed acceptance before enabling live USD. #61/#62 overlap with request-body protections in this PR and must be reconciled before merge | Mission and funding path |
@@ -34,7 +34,7 @@ CI status below is based on the latest observed check-run state for each PR head
 | [#55](https://github.com/riverwayse-sudo/refifoundation/pull/55) | Operations handover reconciliation | Passed | Reconcile with the older handover work in #53; confirm documentation matches current provisioning state | Critical path |
 | [#54](https://github.com/riverwayse-sudo/refifoundation/pull/54) | Match Centre mobile controls | Passed | Browser acceptance at narrow mobile widths | Critical path |
 | [#53](https://github.com/riverwayse-sudo/refifoundation/pull/53) | Operations handover verification | Passed | Reconcile against newer changes and current provider state | Critical path |
-| [#52](https://github.com/riverwayse-sudo/refifoundation/pull/52) | Game session token race fix | Passed | Confirm the fix remains compatible with the current game-session implementation; run end-to-end game acceptance | Risk control |
+| [#52](https://github.com/riverwayse-sudo/refifoundation/pull/52) | Game session token race fix | Passed (CI + Cloudflare compatibility) | Code inspection confirms abort-on-restart/unmount and ignores aborted responses; end-to-end browser acceptance remains NOT VERIFIED | Risk control |
 | [#21](https://github.com/riverwayse-sudo/refifoundation/pull/21) | Official logo integration | Not certified in this snapshot | Draft PR; obtain visual approval or original asset before merge | Deferred |
 
 ## 3. Verified CI scope
@@ -67,10 +67,10 @@ The workflow is useful evidence of automated checks. It does not replace browser
 ## 5. Next execution order
 
 1. Review and approve PR #60; its CI has passed on the recorded head.
-2. Reconcile #61 and #62 against the equivalent request-body protections in #58; do not merge duplicate changes independently. PR #58 also has regression coverage for signed JSON `null` and array webhook bodies.
+2. Keep #61 and #62 out of the merge path: their bounded-reader protections are already implemented and tested in #58. Do not merge duplicate changes independently. PR #58 also has regression coverage for signed JSON `null` and array webhook bodies.
 3. Review PR #63's strict UTF-8 handling and keep contact service activation separate from code readiness.
 4. Reconcile the operations and provisioning records in #53 and #55.
-5. Review the game and responsive fixes (#52 and #54) against current `main`; complete browser acceptance.
+5. Review the game and responsive fixes (#52 and #54) against current `main`; complete browser acceptance, including a deliberately delayed session response followed by restart.
 6. Complete browser acceptance for the design and Play for Impact work (#57 and #56).
 7. Resolve the external provider and owner prerequisites for donations (#58) and Match Centre (#59).
 8. Refresh this scoreboard with exact commit, CI, preview, provider and owner-approval evidence before each merge or release decision.
