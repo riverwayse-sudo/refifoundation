@@ -350,6 +350,25 @@ async function main() {
   check("replayed webhook is not recorded again", replay.body.recorded === false && replay.body.duplicate === true, JSON.stringify(replay.body));
   check("replay does not add a row", storedRows.length === 1, `${storedRows.length} row(s)`);
 
+  // 10a. A USD payment must be verified and persisted in cents, without
+  // changing the NGN record or being counted in NGN totals.
+  const usdReference = "refi-usd-test-reference-0002";
+  txStatus = "success";
+  txAmount = 500;
+  txCurrency = "USD";
+  txReference = usdReference;
+  txMetadata = { expected_amount_minor: 500, expected_currency: "USD" };
+  const usdEvent = JSON.stringify({ event: "charge.success", data: { reference: usdReference, status: "success" } });
+  const usdWebhook = await postWebhook(site.origin, usdEvent, sign(usdEvent));
+  check("USD webhook is verified and recorded", usdWebhook.status === 200 && usdWebhook.body.recorded === true, JSON.stringify(usdWebhook.body));
+  check("USD donation is stored in cents with USD currency", storedRows.some((row) => row.reference === usdReference && row.amount_minor === 500 && row.currency === "USD"), JSON.stringify(storedRows.map(({ reference, amount_minor, currency }) => ({ reference, amount_minor, currency }))));
+  const usdReplay = await postWebhook(site.origin, usdEvent, sign(usdEvent));
+  check("replayed USD webhook is idempotent", usdReplay.body.recorded === false && usdReplay.body.duplicate === true && storedRows.length === 2, JSON.stringify({ body: usdReplay.body, rows: storedRows.length }));
+  txAmount = CANONICAL_AMOUNT;
+  txCurrency = "NGN";
+  txReference = REFERENCE;
+  txMetadata = { expected_amount_minor: CANONICAL_AMOUNT, expected_currency: "NGN" };
+
   // 11. A non-charge.success event is ignored.
   const otherEvent = JSON.stringify({ event: "charge.failed", data: { reference: REFERENCE } });
   const ignored = await postWebhook(site.origin, otherEvent, sign(otherEvent));
