@@ -138,6 +138,13 @@ async function runScenario(port, scenarioName, label, expected) {
     FOOTBALL_REFRESH_SECONDS: "120",
   });
   try {
+    if (scenarioName === "healthy") {
+      const pageResponse = await fetch(`${site.origin}/matches`);
+      const pageHtml = await pageResponse.text();
+      const pagePassed = pageResponse.ok && pageHtml.includes("Arsenal") && !pageHtml.includes("Checking live fixtures…");
+      console.log(`  ${pagePassed ? "ok  " : "FAIL"} match centre server-renders initial fixtures before hydration`);
+      if (!pagePassed) process.exitCode = 1;
+    }
     const response = await fetch(`${site.origin}/api/matches/live`);
     const body = await response.json();
     const passed = expected(body, response);
