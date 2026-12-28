@@ -8,8 +8,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function isNullableFiniteNumber(value: unknown): value is number | null {
-  return value === null || (typeof value === "number" && Number.isFinite(value));
+function isNullableNonNegativeInteger(value: unknown): value is number | null {
+  return value === null || (
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+  );
 }
 
 function isTeam(value: unknown): boolean {
@@ -21,15 +23,15 @@ function isTeam(value: unknown): boolean {
 
 export function isLiveMatch(value: unknown): value is LiveMatch {
   if (!isRecord(value)) return false;
-  return typeof value.fixtureId === "number" && Number.isFinite(value.fixtureId)
+  return typeof value.fixtureId === "number" && Number.isSafeInteger(value.fixtureId) && value.fixtureId > 0
     && typeof value.competition === "string" && value.competition.length > 0
     && (value.country === null || typeof value.country === "string")
     && typeof value.kickoff === "string" && Number.isFinite(Date.parse(value.kickoff))
-    && isNullableFiniteNumber(value.elapsedMinutes)
+    && isNullableNonNegativeInteger(value.elapsedMinutes)
     && typeof value.status === "string" && MATCH_STATUSES.has(value.status as MatchStatus)
     && typeof value.statusLabel === "string"
     && isTeam(value.home) && isTeam(value.away)
-    && isNullableFiniteNumber(value.homeScore) && isNullableFiniteNumber(value.awayScore)
+    && isNullableNonNegativeInteger(value.homeScore) && isNullableNonNegativeInteger(value.awayScore)
     && typeof value.updatedAt === "string" && Number.isFinite(Date.parse(value.updatedAt));
 }
 
