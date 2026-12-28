@@ -69,12 +69,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid signature." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
 
-  let event: { event?: string; data?: { reference?: string; status?: string } };
+  let parsedEvent: unknown;
   try {
-    event = JSON.parse(rawBody);
+    parsedEvent = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ received: true, ignored: "unparseable" }, { headers: { "Cache-Control": "no-store" } });
   }
+
+  // A correctly signed body can still be malformed or have the wrong JSON
+  // shape. Treat it as an ignored event rather than dereferencing null or
+  // accepting arrays/primitives as Paystack event objects.
+  if (!parsedEvent || typeof parsedEvent !== "object" || Array.isArray(parsedEvent)) {
+    return NextResponse.json({ received: true, ignored: "invalid event shape" }, { headers: { "Cache-Control": "no-store" } });
+  }
+  const event = parsedEvent as { event?: string; data?: { reference?: string; status?: string } };
 
   if (event.event !== "charge.success") {
     return NextResponse.json({ received: true, ignored: event.event || "unknown" }, { headers: { "Cache-Control": "no-store" } });
