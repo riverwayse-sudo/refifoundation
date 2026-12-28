@@ -1,6 +1,6 @@
 # REFI Foundation engineering scoreboard
 
-**Snapshot date:** 28 December 2026 (updated after CI verification of PRs #61–#63)  
+**Snapshot date:** 28 December 2026 (updated after payment-integrity and malformed-webhook checks on PR #58)  
 **Baseline:** `main` at `12eb22224572e48dd62fb7486728f34c1640c93a`  
 **Purpose:** Initial witness-state register. Refresh this file from live repository, CI, provider and deployment evidence before making merge or release decisions.
 
@@ -28,7 +28,7 @@ CI status below is based on the latest observed check-run state for each PR head
 | [#61](https://github.com/riverwayse-sudo/refifoundation/pull/61) | Bound fundraiser request bodies | Passed | Overlaps with equivalent hardening in #58; reconcile before either implementation is merged | Security hygiene |
 | [#60](https://github.com/riverwayse-sudo/refifoundation/pull/60) | Engineering Constitution | Passed | Review the documentation diff; merge only after checks pass and owner approval | Critical path |
 | [#59](https://github.com/riverwayse-sudo/refifoundation/pull/59) | ESPN Match Centre feed | Passed | Confirm applicable reuse terms; independently verify Nigerian league endpoint availability; test partial-provider failure and stale states | Risk control |
-| [#58](https://github.com/riverwayse-sudo/refifoundation/pull/58) | NGN/USD donations and fundraisers | Passed | Confirm Paystack approval and USD settlement eligibility; owner applies migration `0005`; complete provider-backed acceptance before enabling live USD | Mission and funding path |
+| [#58](https://github.com/riverwayse-sudo/refifoundation/pull/58) | NGN/USD donations and fundraisers; verified USD webhook persistence/replay, campaign-currency mismatch, and malformed signed webhook-shape coverage | Passed on `0b2f441` (CI + Cloudflare compatibility) | Confirm Paystack approval and USD settlement eligibility; owner applies migration `0005`; complete provider-backed acceptance before enabling live USD. #61/#62 overlap with request-body protections in this PR and must be reconciled before merge | Mission and funding path |
 | [#57](https://github.com/riverwayse-sudo/refifoundation/pull/57) | Design engineering framework | Passed | Complete browser-based visual acceptance at documented responsive widths | Mission and funding path |
 | [#56](https://github.com/riverwayse-sudo/refifoundation/pull/56) | Play for Impact artwork and previews | Passed | Review actual rendered artwork, alt text and feature panels in the controlled preview | Mission and funding path |
 | [#55](https://github.com/riverwayse-sudo/refifoundation/pull/55) | Operations handover reconciliation | Passed | Reconcile with the older handover work in #53; confirm documentation matches current provisioning state | Critical path |
@@ -67,7 +67,7 @@ The workflow is useful evidence of automated checks. It does not replace browser
 ## 5. Next execution order
 
 1. Review and approve PR #60; its CI has passed on the recorded head.
-2. Reconcile #61 and #62 against the equivalent request-body protections in #58; do not merge duplicate changes independently.
+2. Reconcile #61 and #62 against the equivalent request-body protections in #58; do not merge duplicate changes independently. PR #58 also has regression coverage for signed JSON `null` and array webhook bodies.
 3. Review PR #63's strict UTF-8 handling and keep contact service activation separate from code readiness.
 4. Reconcile the operations and provisioning records in #53 and #55.
 5. Review the game and responsive fixes (#52 and #54) against current `main`; complete browser acceptance.
