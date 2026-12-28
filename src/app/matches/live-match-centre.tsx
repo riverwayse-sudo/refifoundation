@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LiveMatch } from "@/lib/football/types";
+import { isLiveFeed } from "@/lib/football/feed-validation";
 
 type Feed = { configured: boolean; matches: LiveMatch[]; updatedAt?: string; message?: string; budgetExhausted?: boolean };
 
@@ -16,12 +17,8 @@ async function requestFeed(signal: AbortSignal): Promise<Feed> {
   if (!response.ok) throw new Error(`Match feed request failed: ${response.status}`);
 
   const payload: unknown = await response.json();
-  if (!payload || typeof payload !== "object") throw new Error("Match feed returned an invalid response");
-  const candidate = payload as Partial<Feed>;
-  if (typeof candidate.configured !== "boolean" || !Array.isArray(candidate.matches)) {
-    throw new Error("Match feed returned an invalid response");
-  }
-  return candidate as Feed;
+  if (!isLiveFeed(payload)) throw new Error("Match feed returned an invalid response");
+  return payload;
 }
 
 function Team({ name, logo }: { name: string; logo: string | null }) {
