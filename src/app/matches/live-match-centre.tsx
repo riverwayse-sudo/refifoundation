@@ -106,7 +106,8 @@ export default function LiveMatchCentre() {
           <button type="button" className="refi-match-refresh" onClick={() => setReloadKey((key) => key + 1)}>Refresh now</button>
         </div>
       </div>
-      {loading ? <p className="refi-match-notice" role="status">Checking live fixtures…</p> :
+      {loading && !paused ? <p className="refi-match-notice" role="status">Checking live fixtures…</p> :
+        paused && loading ? <p className="refi-match-notice" role="status">Updates are paused. Resume to load the latest fixtures.</p> :
         !feed.configured ? <div className="refi-match-notice"><strong>Live scores are unavailable.</strong><p>{refreshError || feed.message || "The match feed will appear here once the data provider is configured."}</p></div> :
         feed.budgetExhausted ? <div className="refi-match-notice"><strong>Today&apos;s live-score limit has been reached.</strong><p>{feed.message}</p></div> :
         feed.message && feed.matches.length === 0 ? <div className="refi-match-notice"><strong>Live scores are temporarily unavailable.</strong><p>{feed.message}</p></div> :
