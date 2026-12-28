@@ -35,10 +35,10 @@ function MatchCard({ match }: { match: LiveMatch }) {
   );
 }
 
-export default function LiveMatchCentre() {
-  const [feed, setFeed] = useState<Feed>({ configured: false, matches: [] });
-  const [loading, setLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+export default function LiveMatchCentre({ initialFeed }: { initialFeed: Feed }) {
+  const [feed, setFeed] = useState<Feed>(initialFeed);
+  const [loading, setLoading] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(initialFeed.updatedAt || null);
   const [paused, setPaused] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [refreshError, setRefreshError] = useState<string | null>(null);
