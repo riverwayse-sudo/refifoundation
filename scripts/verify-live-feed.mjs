@@ -40,6 +40,17 @@ function startMockProvider() {
         res.end(JSON.stringify({ events: {} }));
         return;
       }
+      if (scenario === "status-edge-cases" && path.startsWith("/eng.1/")) {
+        const events = [
+          event(1101, "Postponed FC", "Visitor FC", "0", "0", "STATUS_POSTPONED", "post", "Postponed"),
+          event(1102, "Cancelled FC", "Visitor FC", "0", "0", "STATUS_CANCELED", "post", "Canceled"),
+          event(1103, "Suspended FC", "Visitor FC", "1", "0", "STATUS_SUSPENDED", "in", "Suspended"),
+          event(1104, "Delayed FC", "Visitor FC", "0", "0", "STATUS_DELAYED", "in", "Delayed"),
+        ];
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ events }));
+        return;
+      }
       const events = path.startsWith("/eng.1/")
         ? [event(1001, "Arsenal", "Chelsea", "2", "1", "STATUS_IN_PROGRESS", "in", "63'")]
         : path.startsWith("/nga.1/")
@@ -110,7 +121,7 @@ async function runScenario(port, scenarioName, label, expected) {
     const response = await fetch(`${site.origin}/api/matches/live`);
     const body = await response.json();
     const passed = expected(body, response);
-    console.log(`  ${passed ? "ok  " : "FAIL"} ${name}`);
+    console.log(`  ${passed ? "ok  " : "FAIL"} ${label}`);
     if (!passed) process.exitCode = 1;
     return body;
   } finally {
@@ -169,7 +180,21 @@ async function main() {
 
     await runScenario(port, "all-fail", "complete provider outage returns honest unavailable state", (body) =>
       body.configured === true && body.matches.length === 0 && Boolean(body.message));
+
+    await runScenario(port, "status-edge-cases", "postponed, cancelled, suspended and delayed states are not mislabeled full-time", (body) => {
+      const statuses = new Map(body.matches.map((match) => [match.home.name, match.status]));
+      return statuses.get("Postponed FC") === "PST"
+        && statuses.get("Cancelled FC") === "CANC"
+        && statuses.get("Suspended FC") === "INT"
+        && statuses.get("Delayed FC") === "INT";
+    });
   } finally {
     server.close();
   }
 }
+
+
+main().catch((error) => {
+  console.error("Live-feed verification failed:", error);
+  process.exitCode = 1;
+});
