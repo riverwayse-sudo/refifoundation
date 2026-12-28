@@ -26,8 +26,10 @@ function isLiveMatch(value: unknown): value is LiveMatch {
     && typeof value.competition === "string"
     && (value.country === null || typeof value.country === "string")
     && typeof value.kickoff === "string"
-    && typeof value.status === "string"
+    && ["LIVE", "HT", "FT", "NS", "PST", "CANC", "INT", "UNKNOWN"].includes(String(value.status))
     && typeof value.statusLabel === "string"
+    && (value.elapsedMinutes === null || typeof value.elapsedMinutes === "number")
+    && typeof value.updatedAt === "string"
     && isTeam(value.home)
     && isTeam(value.away)
     && (value.homeScore === null || typeof value.homeScore === "number")
