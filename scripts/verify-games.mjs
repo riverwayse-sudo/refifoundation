@@ -106,6 +106,32 @@ async function verifyRules() {
   const { resolvePenalty, penaltyScore, keeperDive, PENALTY_TAKERS } = await import(mod("penalty"));
   const { validateScoreSubmission, validateDisplayName, sanitiseDisplayName, allowRequest, MAX_SCORE_BODY_BYTES } = await import(mod("scores"));
 
+  // Session registration must ignore a response that arrives after a round is
+  // replaced. The fake fetch intentionally resolves after abort to exercise the
+  // stale-response guard rather than relying on fetch's abort timing.
+  const { requestGameSession } = await import(mod("session-client"));
+  let resolveLateSession;
+  const lateFetch = () => new Promise((resolve) => { resolveLateSession = resolve; });
+  const staleRequest = requestGameSession("stack-it", lateFetch);
+  staleRequest.controller.abort();
+  resolveLateSession({ ok: true, json: async () => ({ token: "stale-token" }) });
+  check("an aborted round cannot accept a late session token",
+    await staleRequest.promise === null, "late response discarded");
+
+  const validRequest = requestGameSession("stack-it", async () => ({
+    ok: true,
+    json: async () => ({ token: "current-token" }),
+  }));
+  check("a current round accepts a valid server session",
+    (await validRequest.promise)?.token === "current-token", "current token accepted");
+
+  const invalidRequest = requestGameSession("stack-it", async () => ({
+    ok: true,
+    json: async () => ({ token: 42 }),
+  }));
+  check("a malformed session response fails closed",
+    await invalidRequest.promise === null, "no token accepted");
+
   // The four required games must all exist and be playable.
   const required = ["memory-match", "brain-battle", "stack-it", "charity-penalty"];
   check("all four required games are published", required.every((slug) => getGame(slug)), required.join(", "));
