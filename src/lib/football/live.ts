@@ -120,6 +120,15 @@ function mapEvent(event: ESPNEvent, competition: typeof COMPETITIONS[number]): L
   };
 }
 
+// Scoreboard endpoints can return old results alongside the current schedule.
+const RECENT_RESULT_WINDOW_MS = 72 * 60 * 60 * 1000;
+const UPCOMING_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
+function isRelevantFixture(match: LiveMatch, now = Date.now()): boolean {
+  const kickoff = Date.parse(match.kickoff);
+  return kickoff >= now - RECENT_RESULT_WINDOW_MS && kickoff <= now + UPCOMING_WINDOW_MS;
+}
+
 let inFlight: Promise<LiveFeed> | null = null;
 
 async function loadFeed(): Promise<LiveFeed> {
@@ -144,7 +153,7 @@ async function loadFeed(): Promise<LiveFeed> {
 
     const matches = successful.flatMap(({ competition, events }) =>
       events.map((event) => mapEvent(event, competition))
-        .filter((match): match is LiveMatch => match !== null),
+        .filter((match): match is LiveMatch => match !== null && isRelevantFixture(match)),
     );
     matches.sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     const failedCount = results.length - successful.length;
