@@ -25,11 +25,27 @@ function Team({ name, logo }: { name: string; logo: string | null }) {
   return <div className="refi-match-team">{logo ? <img src={logo} alt="" width={30} height={30} loading="lazy" /> : <span className="refi-match-crest" aria-hidden="true">{name.slice(0, 1)}</span>}<span>{name}</span></div>;
 }
 
+function formatKickoff(match: LiveMatch): string {
+  if (match.status !== "NS") return match.statusLabel;
+  const kickoff = new Date(match.kickoff);
+  if (!Number.isFinite(kickoff.getTime())) return "Kickoff time to be confirmed";
+  return new Intl.DateTimeFormat("en-NG", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Africa/Lagos",
+    timeZoneName: "short",
+  }).format(kickoff);
+}
+
 function MatchCard({ match }: { match: LiveMatch }) {
   const isLive = match.status === "LIVE" || match.status === "HT" || match.status === "INT";
   return (
     <article className="refi-match-card">
-      <div className="refi-match-meta"><span>{match.competition}{match.country ? ` · ${match.country}` : ""}</span><span className={isLive ? "refi-match-status is-live" : "refi-match-status"}>{isLive && <i aria-hidden="true" />}{match.status === "LIVE" && match.elapsedMinutes !== null ? `${match.elapsedMinutes}'` : match.status === "HT" ? "Half-time" : match.status === "FT" ? "Full-time" : match.statusLabel}</span></div>
+      <div className="refi-match-meta"><span>{match.competition}{match.country ? ` · ${match.country}` : ""}</span><span className={isLive ? "refi-match-status is-live" : "refi-match-status"}>{isLive && <i aria-hidden="true" />}{match.status === "LIVE" && match.elapsedMinutes !== null ? `${match.elapsedMinutes}'` : match.status === "HT" ? "Half-time" : match.status === "FT" ? "Full-time" : formatKickoff(match)}</span></div>
       <div className="refi-match-scoreline"><Team name={match.home.name} logo={match.home.logo} /><strong>{match.homeScore ?? "–"} <span>:</span> {match.awayScore ?? "–"}</strong><Team name={match.away.name} logo={match.away.logo} /></div>
     </article>
   );
@@ -98,7 +114,7 @@ export default function LiveMatchCentre({ initialFeed }: { initialFeed: Feed }) 
         <div>
           <p className="refi-eyebrow refi-blue-label">Football centre</p>
           <h2 className="refi-serif">Live match updates</h2>
-          <p>Premier League, UEFA Champions League and Nigerian league fixtures.</p>
+          <p>Available fixtures from the Premier League, UEFA Champions League and Nigerian league.</p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", justifyContent: "flex-start", maxWidth: "100%" }}>
           <div className="refi-match-refresh"><span className={feed.matches.length ? "refi-match-pulse" : "refi-match-pulse is-idle"} />{paused ? "Paused" : "Auto-refresh · 90 sec"}</div>
