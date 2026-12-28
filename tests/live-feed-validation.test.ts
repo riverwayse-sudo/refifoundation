@@ -42,6 +42,14 @@ test("rejects malformed match records instead of passing unsafe data to renderin
   assert.equal(isLiveFeed({ configured: true, matches: [{ ...match, homeScore: "2" }] }), false);
 });
 
+test("rejects negative and fractional fixture values", () => {
+  assert.equal(isLiveMatch({ ...match, fixtureId: 0 }), false);
+  assert.equal(isLiveMatch({ ...match, elapsedMinutes: -1 }), false);
+  assert.equal(isLiveMatch({ ...match, elapsedMinutes: 1.5 }), false);
+  assert.equal(isLiveMatch({ ...match, homeScore: -1 }), false);
+  assert.equal(isLiveMatch({ ...match, awayScore: 0.5 }), false);
+});
+
 test("rejects invalid timestamps and metadata types", () => {
   assert.equal(isLiveFeed({ configured: true, matches: [match], updatedAt: "not-a-date" }), false);
   assert.equal(isLiveFeed({ configured: true, matches: [match], message: 42 }), false);
