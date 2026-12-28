@@ -99,7 +99,7 @@ async function stopSite(child) {
   ]);
 }
 
-async function runScenario(server, port, scenarioName, label, expected) {
+async function runScenario(port, scenarioName, label, expected) {
   scenario = scenarioName;
   hits.clear();
   const site = await startSite({
@@ -125,7 +125,7 @@ async function main() {
 
   const { server, port } = await startMockProvider();
   try {
-    const healthy = await runScenario(server, port, "healthy", "healthy feed maps fixtures and competition states", (body) => {
+    await runScenario(port, "healthy", "healthy feed maps fixtures and competition states", (body) => {
       const names = body.matches.map((match) => match.home.name);
       const statuses = body.matches.map((match) => match.status);
       const totalHits = [...hits.values()].reduce((sum, count) => sum + count, 0);
@@ -159,15 +159,15 @@ async function main() {
       rmSync(".next/cache", { recursive: true, force: true });
     }
 
-    await runScenario(server, port, "partial-fail", "partial provider outage preserves successful competitions", (body) =>
+    await runScenario(port, "partial-fail", "partial provider outage preserves successful competitions", (body) =>
       body.configured === true && body.matches.length === 2
       && Boolean(body.message) && body.matches.every((match) => match.home.name !== "Enyimba"));
 
-    await runScenario(server, port, "malformed", "malformed provider payload is rejected without fabricated fixtures", (body) =>
+    await runScenario(port, "malformed", "malformed provider payload is rejected without fabricated fixtures", (body) =>
       body.configured === true && body.matches.length === 2
       && Boolean(body.message) && body.matches.every((match) => match.home.name !== "Home team"));
 
-    await runScenario(server, port, "all-fail", "complete provider outage returns honest unavailable state", (body) =>
+    await runScenario(port, "all-fail", "complete provider outage returns honest unavailable state", (body) =>
       body.configured === true && body.matches.length === 0 && Boolean(body.message));
   } finally {
     server.close();
