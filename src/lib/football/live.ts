@@ -64,6 +64,7 @@ function mapStatus(typeName = "", state = "", completed = false): MatchStatus {
   const value = typeName.toUpperCase();
   if (completed || state === "post" || value.includes("FINAL")) return "FT";
   if (value.includes("HALFTIME")) return "HT";
+  if (value.includes("SUSPENDED") || value.includes("DELAYED")) return "INT";
   if (value.includes("POSTPONED")) return "PST";
   if (value.includes("CANCEL")) return "CANC";
   if (value.includes("IN_PROGRESS") || value.includes("INPROGRESS") || state === "in") return "LIVE";
@@ -74,11 +75,14 @@ function mapStatus(typeName = "", state = "", completed = false): MatchStatus {
 function mapEvent(event: ESPNEvent, competition: typeof COMPETITIONS[number]): LiveMatch | null {
   const fixtureId = numeric(event.id);
   const game = event.competitions?.[0];
-  if (fixtureId === null || !game) return null;
+  if (fixtureId === null || !game || !event.date || !Number.isFinite(Date.parse(event.date))) return null;
 
   const home = game.competitors?.find((team) => team.homeAway === "home");
   const away = game.competitors?.find((team) => team.homeAway === "away");
   if (!home || !away) return null;
+  const homeName = home.team?.displayName || home.team?.name;
+  const awayName = away.team?.displayName || away.team?.name;
+  if (!homeName || !awayName) return null;
 
   const statusType = game.status?.type;
   const code = statusType?.name || "UNKNOWN";
@@ -88,18 +92,18 @@ function mapEvent(event: ESPNEvent, competition: typeof COMPETITIONS[number]): L
     fixtureId,
     competition: competition.name,
     country: competition.country,
-    kickoff: event.date || new Date().toISOString(),
+    kickoff: event.date,
     elapsedMinutes: null,
     status: mapStatus(code, statusType?.state || "", statusType?.completed || false),
     statusLabel: label,
     home: {
       id: numeric(home.team?.id || home.id),
-      name: home.team?.displayName || home.team?.name || "Home team",
+      name: homeName,
       logo: home.team?.logo || null,
     },
     away: {
       id: numeric(away.team?.id || away.id),
-      name: away.team?.displayName || away.team?.name || "Away team",
+      name: awayName,
       logo: away.team?.logo || null,
     },
     homeScore: numeric(home.score),
@@ -117,11 +121,14 @@ async function loadFeed(): Promise<LiveFeed> {
       const response = await fetch(`${API_BASE}/${competition.slug}/scoreboard`, {
         headers: { accept: "application/json" },
         next: { revalidate: REFRESH_SECONDS, tags: ["live-matches"] },
+        signal: AbortSignal.timeout(8_000),
       });
       if (!response.ok) throw new Error(`Scoreboard request failed: ${response.status}`);
       const payload = await response.json() as ESPNScoreboard;
-      if (payload.error) throw new Error("Scoreboard provider returned an error");
-      return { competition, events: payload.events || [] };
+      if (payload.error || !Array.isArray(payload.events)) {
+        throw new Error("Scoreboard provider returned an invalid payload");
+      }
+      return { competition, events: payload.events };
     }));
 
     const successful = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
