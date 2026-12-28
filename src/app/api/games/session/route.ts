@@ -3,8 +3,11 @@ import { getGame, GAME_SLUGS } from "@/lib/games/catalog";
 import type { GameSlug } from "@/lib/games/types";
 import { allowRequest } from "@/lib/games/scores";
 import { issueSession, sessionsConfigured } from "@/lib/games/session";
+import { readJsonBody } from "@/lib/cms/request-body";
 
 export const runtime = "nodejs";
+
+const MAX_BODY_BYTES = 1_024;
 
 /**
  * Starts a game round on the server.
@@ -28,16 +31,22 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { game?: unknown };
-  try {
-    body = await request.json();
-  } catch {
+  // Bound the actual request stream; Content-Length can be omitted or
+  // misreported by clients. This endpoint only needs a tiny game identifier.
+  const parsed = await readJsonBody(request, MAX_BODY_BYTES);
+  if (!parsed.ok) {
     return NextResponse.json(
-      { configured: sessionsConfigured(), error: "A JSON body is required." },
+      { configured: sessionsConfigured(), error: parsed.error },
+      { status: parsed.status, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (typeof parsed.value !== "object" || parsed.value === null || Array.isArray(parsed.value)) {
+    return NextResponse.json(
+      { configured: sessionsConfigured(), error: "A valid game identifier is required." },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }
-
+  const body = parsed.value as { game?: unknown };
   const game = body.game;
   if (typeof game !== "string" || !(GAME_SLUGS as string[]).includes(game) || !getGame(game as GameSlug)) {
     return NextResponse.json(
