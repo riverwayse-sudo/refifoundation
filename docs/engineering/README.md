@@ -4,7 +4,8 @@ Use these documents during design, implementation, review, release, and maintena
 
 | Document | Use |
 |---|---|
-| [Engineering Constitution](./ENGINEERING-CONSTITUTION.md) | Governing rules for requirements, implementation, evidence, security, release and operations. |\n| [ASD-STE100 policy](./ASD-STE100.md) | Write clear and consistent technical information. |
+| [Engineering Constitution](./ENGINEERING-CONSTITUTION.md) | Governing rules for requirements, implementation, evidence, security, release and operations. |
+| [ASD-STE100 policy](./ASD-STE100.md) | Write clear and consistent technical information. |
 | [Terminology register](./TERMINOLOGY.md) | Use approved project terms. |
 | [Engineering review checklist](./REVIEW-CHECKLIST.md) | Review implementation quality and release risk. |
 
