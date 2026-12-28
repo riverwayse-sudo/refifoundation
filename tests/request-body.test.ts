@@ -50,3 +50,14 @@ test("rejects invalid UTF-8 and malformed JSON", async () => {
   assert.equal(malformedResult.ok, false);
   if (!malformedResult.ok) assert.equal(malformedResult.status, 400);
 });
+
+test("rejects oversized game-session payloads without Content-Length", async () => {
+  const request = new Request("https://refi.test/api/games/session", {
+    method: "POST",
+    body: JSON.stringify({ game: "stack-it", padding: "x".repeat(1_500) }),
+  });
+  assert.equal(request.headers.has("content-length"), false);
+  const result = await readJsonBody(request, 1_024);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.status, 413);
+});
