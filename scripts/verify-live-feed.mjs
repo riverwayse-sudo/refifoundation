@@ -15,7 +15,7 @@ let scenario = "healthy";
 
 const event = (id, home, away, scoreHome, scoreAway, statusName, state, detail) => ({
   id: String(id),
-  date: "2026-12-22T15:00:00Z",
+  date: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   competitions: [{
     competitors: [
       { homeAway: "home", score: scoreHome, team: { id: "10", displayName: home, logo: null } },
@@ -46,6 +46,15 @@ function startMockProvider() {
           {},
           { id: "1100", date: "2026-12-22T15:00:00Z", competitions: [{ competitors: {} }] },
           event(1001, "Arsenal", "Chelsea", "2", "1", "STATUS_IN_PROGRESS", "in", "63'"),
+        ];
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ events }));
+        return;
+      }
+      if (scenario === "stale-events" && path.startsWith("/eng.1/")) {
+        const events = [
+          event(1201, "Current Fixture", "Visitor FC", "0", "0", "STATUS_SCHEDULED", "pre", "Not Started"),
+          { ...event(1202, "Old Fixture", "Visitor FC", "2", "1", "STATUS_FINAL", "post", "Final"), date: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString() },
         ];
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ events }));
@@ -193,6 +202,11 @@ async function main() {
       body.configured === true && body.matches.length === 3
       && body.matches.some((match) => match.home.name === "Arsenal")
       && !body.message);
+
+    await runScenario(port, "stale-events", "historical fixtures outside the display window are excluded", (body) =>
+      body.configured === true && body.matches.length === 3
+      && body.matches.some((match) => match.home.name === "Current Fixture")
+      && body.matches.every((match) => match.home.name !== "Old Fixture"));
 
     await runScenario(port, "all-fail", "complete provider outage returns honest unavailable state", (body) =>
       body.configured === true && body.matches.length === 0 && Boolean(body.message));
