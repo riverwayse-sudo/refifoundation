@@ -106,8 +106,9 @@ export default function LiveMatchCentre() {
         </div>
       </div>
       {loading ? <p className="refi-match-notice" role="status">Checking live fixtures…</p> :
-        !feed.configured ? <div className="refi-match-notice"><strong>Live scores are being connected.</strong><p>{feed.message || "The match feed will appear here once the data provider is configured."}</p></div> :
+        !feed.configured ? <div className="refi-match-notice"><strong>Live scores are unavailable.</strong><p>{refreshError || feed.message || "The match feed will appear here once the data provider is configured."}</p></div> :
         feed.budgetExhausted ? <div className="refi-match-notice"><strong>Today&apos;s live-score limit has been reached.</strong><p>{feed.message}</p></div> :
+        feed.message && feed.matches.length === 0 ? <div className="refi-match-notice"><strong>Live scores are temporarily unavailable.</strong><p>{feed.message}</p></div> :
         feed.matches.length === 0 ? <div className="refi-match-notice"><strong>No live matches at the moment.</strong><p>Check back during scheduled fixtures. Scores are refreshed automatically.</p></div> :
         <div className="refi-match-grid">{feed.matches.map((match) => <MatchCard key={match.fixtureId} match={match} />)}</div>}
       {refreshError && feed.matches.length > 0 && <p className="refi-match-notice" role="status">{refreshError}</p>}
