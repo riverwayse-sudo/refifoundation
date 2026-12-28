@@ -11,8 +11,17 @@ const POLL_MS = 90_000;
 
 // Defined outside the component so an effect never calls a state-setting
 // closure synchronously; state is only touched once the request resolves.
-function requestFeed(signal: AbortSignal): Promise<Feed> {
-  return fetch("/api/matches/live", { cache: "no-store", signal }).then((response) => response.json() as Promise<Feed>);
+async function requestFeed(signal: AbortSignal): Promise<Feed> {
+  const response = await fetch("/api/matches/live", { cache: "no-store", signal });
+  if (!response.ok) throw new Error(`Match feed request failed: ${response.status}`);
+
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== "object") throw new Error("Match feed returned an invalid response");
+  const candidate = payload as Partial<Feed>;
+  if (typeof candidate.configured !== "boolean" || !Array.isArray(candidate.matches)) {
+    throw new Error("Match feed returned an invalid response");
+  }
+  return candidate as Feed;
 }
 
 function Team({ name, logo }: { name: string; logo: string | null }) {
