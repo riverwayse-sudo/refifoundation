@@ -40,6 +40,17 @@ function startMockProvider() {
         res.end(JSON.stringify({ events: {} }));
         return;
       }
+      if (scenario === "malformed-events" && path.startsWith("/eng.1/")) {
+        const events = [
+          null,
+          {},
+          { id: "1100", date: "2026-12-22T15:00:00Z", competitions: [{ competitors: {} }] },
+          event(1001, "Arsenal", "Chelsea", "2", "1", "STATUS_IN_PROGRESS", "in", "63'"),
+        ];
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ events }));
+        return;
+      }
       if (scenario === "status-edge-cases" && path.startsWith("/eng.1/")) {
         const events = [
           event(1101, "Postponed FC", "Visitor FC", "0", "0", "STATUS_POSTPONED", "post", "Postponed"),
@@ -178,6 +189,11 @@ async function main() {
       body.configured === true && body.matches.length === 2
       && Boolean(body.message) && body.matches.every((match) => match.home.name !== "Home team"));
 
+    await runScenario(port, "malformed-events", "malformed event records are skipped while valid fixtures survive", (body) =>
+      body.configured === true && body.matches.length === 3
+      && body.matches.some((match) => match.home.name === "Arsenal")
+      && !body.message);
+
     await runScenario(port, "all-fail", "complete provider outage returns honest unavailable state", (body) =>
       body.configured === true && body.matches.length === 0 && Boolean(body.message));
 
@@ -192,7 +208,6 @@ async function main() {
     server.close();
   }
 }
-
 
 main().catch((error) => {
   console.error("Live-feed verification failed:", error);
