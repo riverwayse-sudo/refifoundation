@@ -108,7 +108,7 @@ The constitution governs the current REFI architecture. It does not authorise an
 
 - **Repository:** `riverwayse-sudo/refifoundation`; production branch is `main`.
 - **Website:** Next.js App Router, React and TypeScript.
-- **Hosting:** Existing Vercel project. The controlled `staging` branch is the preview lane; feature branches do not create Vercel previews.
+- **Hosting:** The repository contains Vercel configuration and historical handover records identify Vercel as the intended host. Confirm the active production runtime, deployment target, environment bindings and controlled preview lane from current provider evidence. A Vercel configuration file or Cloudflare compatibility check does not prove a deployment is active. Preserve the existing `main` production-branch and controlled `staging` preview conventions unless current provider evidence shows otherwise.
 - **Database and CMS:** The dedicated REFI Supabase project and the existing PostgREST integration. Never use Valoria's Supabase project. Do not create a replacement project without owner approval.
 - **Content resilience:** Preserve committed JSON snapshots and the existing fallback behaviour when Supabase is unavailable.
 - **Payments:** Preserve Paystack server-side verification, amount and currency checks, raw-body webhook signature verification, idempotency and campaign attribution.
