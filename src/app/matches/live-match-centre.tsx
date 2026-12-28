@@ -35,7 +35,9 @@ export default function LiveMatchCentre() {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const mounted = useRef(true);
+  const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -50,17 +52,21 @@ export default function LiveMatchCentre() {
     const controller = new AbortController();
 
     const load = () => {
+      if (activeRequest.current) return;
+      activeRequest.current = controller;
       requestFeed(controller.signal)
         .then((result) => {
           if (controller.signal.aborted || !mounted.current) return;
           setFeed(result);
+          setRefreshError(result.message || null);
           setLastUpdated(result.updatedAt || new Date().toISOString());
         })
         .catch(() => {
           if (controller.signal.aborted || !mounted.current) return;
-          setFeed({ configured: false, matches: [], message: "We could not refresh the match feed. Please try again shortly." });
+          setRefreshError("We could not refresh the match feed. Showing the last available update.");
         })
         .finally(() => {
+          if (activeRequest.current === controller) activeRequest.current = null;
           if (!controller.signal.aborted && mounted.current) setLoading(false);
         });
     };
@@ -74,6 +80,7 @@ export default function LiveMatchCentre() {
 
     return () => {
       controller.abort();
+      if (activeRequest.current === controller) activeRequest.current = null;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
@@ -87,17 +94,19 @@ export default function LiveMatchCentre() {
           <h2 className="refi-serif">Live match updates</h2>
           <p>Premier League, UEFA Champions League and Nigerian league fixtures.</p>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", justifyContent: "flex-start", maxWidth: "100%" }}>
           <div className="refi-match-refresh"><span className={feed.matches.length ? "refi-match-pulse" : "refi-match-pulse is-idle"} />{paused ? "Paused" : "Auto-refresh · 90 sec"}</div>
           <button type="button" className="refi-match-refresh" onClick={() => setPaused((current) => !current)} aria-pressed={paused}>{paused ? "Resume" : "Pause"}</button>
           <button type="button" className="refi-match-refresh" onClick={() => setReloadKey((key) => key + 1)}>Refresh now</button>
         </div>
       </div>
       {loading ? <p className="refi-match-notice" role="status">Checking live fixtures…</p> :
-        !feed.configured ? <div className="refi-match-notice"><strong>Live scores are being connected.</strong><p>{feed.message || "The match feed will appear here once the data provider is configured."}</p></div> :
+        !feed.configured ? <div className="refi-match-notice"><strong>Live scores are unavailable.</strong><p>{refreshError || feed.message || "The match feed will appear here once the data provider is configured."}</p></div> :
         feed.budgetExhausted ? <div className="refi-match-notice"><strong>Today&apos;s live-score limit has been reached.</strong><p>{feed.message}</p></div> :
+        feed.message && feed.matches.length === 0 ? <div className="refi-match-notice"><strong>Live scores are temporarily unavailable.</strong><p>{feed.message}</p></div> :
         feed.matches.length === 0 ? <div className="refi-match-notice"><strong>No live matches at the moment.</strong><p>Check back during scheduled fixtures. Scores are refreshed automatically.</p></div> :
         <div className="refi-match-grid">{feed.matches.map((match) => <MatchCard key={match.fixtureId} match={match} />)}</div>}
+      {refreshError && feed.matches.length > 0 && <p className="refi-match-notice" role="status">{refreshError}</p>}
       {lastUpdated && <p className="refi-match-updated">Last checked {new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date(lastUpdated))} WAT</p>}
     </section>
   );
