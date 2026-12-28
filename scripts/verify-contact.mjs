@@ -126,3 +126,15 @@ test("uses the rightmost proxy address instead of a client-supplied prefix", asy
   }
   assert.equal(response.status, 429);
 });
+
+test("rejects invalid UTF-8 instead of silently replacing bytes", async () => {
+  const response = await POST(new Request("https://refi.test/api/contact", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "198.51.100.244",
+    },
+    body: new Uint8Array([0x7b, 0x22, 0x6e, 0x61, 0x6d, 0x65, 0x22, 0x3a, 0xff, 0x7d]),
+  }));
+  assert.equal(response.status, 400);
+});
