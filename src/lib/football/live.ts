@@ -76,12 +76,17 @@ function mapStatus(typeName = "", state = "", completed = false): MatchStatus {
 }
 
 function mapEvent(event: ESPNEvent, competition: typeof COMPETITIONS[number]): LiveMatch | null {
+  // Treat every provider record as untrusted input. One malformed event must
+  // not throw and discard the valid fixtures in the same scoreboard.
+  if (!event || typeof event !== "object") return null;
+
   const fixtureId = numeric(event.id);
-  const game = event.competitions?.[0];
+  const game = Array.isArray(event.competitions) ? event.competitions[0] : undefined;
   if (fixtureId === null || !game || !event.date || !Number.isFinite(Date.parse(event.date))) return null;
 
-  const home = game.competitors?.find((team) => team.homeAway === "home");
-  const away = game.competitors?.find((team) => team.homeAway === "away");
+  const competitors = Array.isArray(game.competitors) ? game.competitors : [];
+  const home = competitors.find((team) => team?.homeAway === "home");
+  const away = competitors.find((team) => team?.homeAway === "away");
   if (!home || !away) return null;
   const homeName = home.team?.displayName || home.team?.name;
   const awayName = away.team?.displayName || away.team?.name;
