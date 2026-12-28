@@ -127,14 +127,52 @@ test("uses the rightmost proxy address instead of a client-supplied prefix", asy
   assert.equal(response.status, 429);
 });
 
-test("rejects invalid UTF-8 instead of silently replacing bytes", async () => {
-  const response = await POST(new Request("https://refi.test/api/contact", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-forwarded-for": "198.51.100.244",
-    },
-    body: new Uint8Array([0x7b, 0x22, 0x6e, 0x61, 0x6d, 0x65, 0x22, 0x3a, 0xff, 0x7d]),
-  }));
-  assert.equal(response.status, 400);
+test("rejects malformed UTF-8 byte sequences", async () => {
+  const malformedSequences = [
+    [0xff],             // invalid leading byte
+    [0xc3],             // truncated two-byte sequence
+    [0xc0, 0xaf],       // forbidden overlong encoding
+    [0xe2, 0x28, 0xa1], // invalid continuation byte
+  ];
+
+  for (const sequence of malformedSequences) {
+    const bytes = new Uint8Array([
+      0x7b, 0x22, 0x6e, 0x61, 0x6d, 0x65, 0x22, 0x3a,
+      ...sequence,
+      0x7d,
+    ]);
+    let sends = 0;
+    globalThis.fetch = async () => {
+      sends += 1;
+      return new Response(null, { status: 201 });
+    };
+
+    const response = await POST(new Request("https://refi.test/api/contact", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": `198.51.100.${245 + sequence.length}`,
+      },
+      body: bytes,
+    }));
+
+    assert.equal(response.status, 400);
+    assert.equal(sends, 0, "malformed input must never reach the mail provider");
+  }
+});
+
+test("accepts valid multi-byte UTF-8 in names and messages", async () => {
+  let sent;
+  globalThis.fetch = async (_url, init) => {
+    sent = JSON.parse(init.body);
+    return new Response(null, { status: 201 });
+  };
+
+  const response = await POST(request(validPayload({
+    name: "José 🌍",
+    message: "We would like to support your community programmes.",
+  })));
+
+  assert.equal(response.status, 200);
+  assert.match(sent.textContent, /José 🌍/);
 });
