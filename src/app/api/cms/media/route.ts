@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/cms/auth";
 import { supabaseServiceRoleKey, supabaseUrl } from "@/lib/cms/config";
 import { hasImageSignature } from "@/lib/cms/media-validation";
+import { readBoundedBytes } from "@/lib/cms/request-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 4 * 1024 * 1024; // Keep uploads below the serverless request-body ceiling.
+const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_REQUEST_BYTES = MAX_BYTES + 128 * 1024;
 
 // Deliberately excludes image/svg+xml. SVG can carry active content; keeping the
 // public media bucket to raster formats reduces the risk of unsafe active files.
@@ -31,9 +33,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not authorised." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
 
-  const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_BYTES + 128 * 1024) {
-    return NextResponse.json({ error: "Upload request is too large." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+  const bounded = await readBoundedBytes(request, MAX_REQUEST_BYTES);
+  if (!bounded.ok) {
+    return NextResponse.json({ error: bounded.status === 413 ? "Upload request is too large." : "Invalid upload." }, { status: bounded.status, headers: { "Cache-Control": "no-store" } });
   }
 
   if (!supabaseUrl || !supabaseServiceRoleKey) {
@@ -42,7 +44,16 @@ export async function POST(request: Request) {
 
   let form: FormData;
   try {
-    form = await request.formData();
+    // Use a standalone ArrayBuffer so the Request BodyInit type is portable
+    // across the Node and Workers-compatible TypeScript DOM libraries.
+    const uploadBody = new ArrayBuffer(bounded.bytes.byteLength);
+    new Uint8Array(uploadBody).set(bounded.bytes);
+    const boundedRequest = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: uploadBody,
+    });
+    form = await boundedRequest.formData();
   } catch {
     return NextResponse.json({ error: "Invalid upload." }, { status: 400 });
   }
@@ -63,7 +74,7 @@ export async function POST(request: Request) {
   if (file.size > MAX_BYTES) {
     return NextResponse.json(
       { error: "Images must be 4 MB or smaller." },
-      { status: 400 },
+      { status: 413 },
     );
   }
 

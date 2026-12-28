@@ -31,6 +31,7 @@ let txAmount = CANONICAL_AMOUNT;
 let txCurrency = "NGN";
 let txReference = REFERENCE;
 let txMetadata = { expected_amount_minor: CANONICAL_AMOUNT, expected_currency: "NGN" };
+let lastInitializeBody = null;
 let verifyMode = "ok"; // ok | error500 | unreachable
 
 // Mock Supabase state.
@@ -49,6 +50,7 @@ function startMockPaystack() {
         const chunks = [];
         for await (const c of req) chunks.push(c);
         const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+        lastInitializeBody = body;
         send(200, { status: true, data: { authorization_url: "https://checkout.paystack.com/mock", reference: body.reference } });
         return;
       }
@@ -85,6 +87,31 @@ function startMockSupabase() {
       };
       if (storeMode === "unreachable") { req.socket.destroy(); return; }
 
+
+      if (req.method === "GET" && url.pathname === "/rest/v1/fundraisers") {
+        const select = url.searchParams.get("select");
+        if (select === "slug") {
+          send(200, [{ slug: "usd-campaign-0001" }]);
+        } else {
+          send(200, [{ story: null }]);
+        }
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/rest/v1/fundraiser_totals") {
+        send(200, [{
+          slug: "usd-campaign-0001",
+          title: "USD campaign",
+          organiser_name: "REFI",
+          game: null,
+          target_minor: null,
+          status: "active",
+          created_at: "2026-12-01T00:00:00.000Z",
+          total_minor: 0,
+          donation_count: 0,
+          currency: "USD",
+        }]);
+        return;
+      }
       if (req.method === "POST" && url.pathname === "/rest/v1/donations") {
         const chunks = [];
         for await (const c of req) chunks.push(c);
@@ -103,7 +130,9 @@ function startMockSupabase() {
       if (req.method === "GET" && url.pathname === "/rest/v1/donations") {
         if (storeMode === "missing-table") { send(404, { code: "42P01", message: "relation does not exist" }); return; }
         if (storeMode === "error500") { send(500, { message: "boom" }); return; }
-        send(200, storedRows);
+        const currencyFilter = url.searchParams.get("currency");
+        const currency = currencyFilter?.startsWith("eq.") ? currencyFilter.slice(3) : null;
+        send(200, currency ? storedRows.filter((row) => row.currency === currency) : storedRows);
         return;
       }
       send(404, {});
@@ -263,11 +292,67 @@ async function main() {
   check("initialize rejects an amount above the maximum", (await init({ email: "a@b.com", amount: 999_999_999_999 })).status === 400, "rejected");
   check("initialize rejects an invalid email", (await init({ email: "not-an-email", amount: CANONICAL_AMOUNT })).status === 400, "rejected");
   check("initialize rejects a non-integer amount", (await init({ email: "a@b.com", amount: 100.5 })).status === 400, "rejected");
+  check("initialize rejects JSON null and non-object payloads", (await init(null)).status === 400, "rejected");
+
+  const oversizedInitializeBody = JSON.stringify({
+    email: "donor@example.com",
+    amount: CANONICAL_AMOUNT,
+    padding: "x".repeat(9_000),
+  });
+  const oversizedInitialize = await fetch(`${site.origin}/api/paystack/initialize`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(oversizedInitializeBody));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  check("payment initialization rejects oversized chunked bodies without Content-Length", oversizedInitialize.status === 413, `status ${oversizedInitialize.status}`);
 
   const initOk = await init({ email: "donor@example.com", amount: CANONICAL_AMOUNT });
   const initOkBody = await initOk.json();
   check("initialize accepts a valid donation", initOk.status === 200 && Boolean(initOkBody.authorizationUrl), "started");
   check("initialize never returns the secret", !JSON.stringify(initOkBody).includes(SECRET), "secret absent");
+  check("NGN initialization sends the selected currency and amount", lastInitializeBody?.currency === "NGN" && lastInitializeBody?.amount === String(CANONICAL_AMOUNT), JSON.stringify({ currency: lastInitializeBody?.currency, amount: lastInitializeBody?.amount }));
+  const usdInit = await init({ email: "donor@example.com", amount: 500, currency: "USD" });
+  check("USD initialization is accepted", usdInit.status === 200, `status ${usdInit.status}`);
+  check("USD initialization sends cents and expected currency metadata", lastInitializeBody?.currency === "USD" && lastInitializeBody?.amount === "500" && lastInitializeBody?.metadata?.expected_currency === "USD" && lastInitializeBody?.metadata?.expected_amount_minor === 500, JSON.stringify({ currency: lastInitializeBody?.currency, amount: lastInitializeBody?.amount, metadata: lastInitializeBody?.metadata }));
+  check("unsupported currency is rejected", (await init({ email: "donor@example.com", amount: 500, currency: "EUR" })).status === 400, "rejected");
+  check("USD amount below Paystack minimum is rejected", (await init({ email: "donor@example.com", amount: 100, currency: "USD" })).status === 400, "rejected");
+
+  const wrongCampaignCurrency = await init({
+    email: "donor@example.com",
+    amount: CANONICAL_AMOUNT,
+    currency: "NGN",
+    fundraiser: "usd-campaign-0001",
+  });
+  check("campaign checkout rejects a currency different from its campaign", wrongCampaignCurrency.status === 400, `status ${wrongCampaignCurrency.status}`);
+
+  // Fundraiser creation must enforce its byte ceiling while reading the stream,
+  // not only trust a caller-supplied Content-Length header.
+  const oversizedCampaignBody = JSON.stringify({
+    title: "Community campaign",
+    organiserName: "REFI",
+    padding: "x".repeat(9_000),
+  });
+  const oversizedCampaign = await fetch(`${site.origin}/api/fundraisers`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-forwarded-for": "198.51.100.245",
+    },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(oversizedCampaignBody));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  check("fundraiser creation rejects oversized chunked bodies without Content-Length", oversizedCampaign.status === 413, `status ${oversizedCampaign.status}`);
 
   // 8. Webhook signature validation over the raw body.
   const event = { event: "charge.success", data: { reference: REFERENCE, status: "success" } };
@@ -285,6 +370,12 @@ async function main() {
 
   const tamperedBody = JSON.stringify({ event: "charge.success", data: { reference: REFERENCE, status: "success", amount: 1 } });
   check("tampered body with a valid signature is rejected", (await postWebhook(site.origin, tamperedBody, sign(rawBody))).status === 401, "rejected");
+  const signedNullEvent = "null";
+  const nullEventResponse = await postWebhook(site.origin, signedNullEvent, sign(signedNullEvent));
+  check("signed JSON null webhook is safely ignored", nullEventResponse.status === 200 && nullEventResponse.body.ignored === "invalid event shape", JSON.stringify(nullEventResponse.body));
+  const signedArrayEvent = "[]";
+  const arrayEventResponse = await postWebhook(site.origin, signedArrayEvent, sign(signedArrayEvent));
+  check("signed JSON array webhook is safely ignored", arrayEventResponse.status === 200 && arrayEventResponse.body.ignored === "invalid event shape", JSON.stringify(arrayEventResponse.body));
 
   // 9. A valid webhook records exactly once.
   storedRows = [];
@@ -297,6 +388,25 @@ async function main() {
   const replay = await postWebhook(site.origin, rawBody, sign(rawBody));
   check("replayed webhook is not recorded again", replay.body.recorded === false && replay.body.duplicate === true, JSON.stringify(replay.body));
   check("replay does not add a row", storedRows.length === 1, `${storedRows.length} row(s)`);
+
+  // 10a. A USD payment must be verified and persisted in cents, without
+  // changing the NGN record or being counted in NGN totals.
+  const usdReference = "refi-usd-test-reference-0002";
+  txStatus = "success";
+  txAmount = 500;
+  txCurrency = "USD";
+  txReference = usdReference;
+  txMetadata = { expected_amount_minor: 500, expected_currency: "USD" };
+  const usdEvent = JSON.stringify({ event: "charge.success", data: { reference: usdReference, status: "success" } });
+  const usdWebhook = await postWebhook(site.origin, usdEvent, sign(usdEvent));
+  check("USD webhook is verified and recorded", usdWebhook.status === 200 && usdWebhook.body.recorded === true, JSON.stringify(usdWebhook.body));
+  check("USD donation is stored in cents with USD currency", storedRows.some((row) => row.reference === usdReference && row.amount_minor === 500 && row.currency === "USD"), JSON.stringify(storedRows.map(({ reference, amount_minor, currency }) => ({ reference, amount_minor, currency }))));
+  const usdReplay = await postWebhook(site.origin, usdEvent, sign(usdEvent));
+  check("replayed USD webhook is idempotent", usdReplay.body.recorded === false && usdReplay.body.duplicate === true && storedRows.length === 2, JSON.stringify({ body: usdReplay.body, rows: storedRows.length }));
+  txAmount = CANONICAL_AMOUNT;
+  txCurrency = "NGN";
+  txReference = REFERENCE;
+  txMetadata = { expected_amount_minor: CANONICAL_AMOUNT, expected_currency: "NGN" };
 
   // 11. A non-charge.success event is ignored.
   const otherEvent = JSON.stringify({ event: "charge.failed", data: { reference: REFERENCE } });
@@ -327,6 +437,13 @@ async function main() {
   const summed = await json(site.origin, "/api/campaigns/totals");
   check("totals sum only stored donations", summed.available === true && summed.total === CANONICAL_AMOUNT, `total ${summed.total}`);
   check("totals never expose donor details", !JSON.stringify(summed).includes("donor@example.com"), "no PII");
+  const usdZero = await json(site.origin, "/api/campaigns/totals?currency=USD");
+  check("USD totals remain separate from NGN donations", usdZero.available === true && usdZero.total === 0 && usdZero.currency === "USD", JSON.stringify({ available: usdZero.available, total: usdZero.total, currency: usdZero.currency }));
+  storedRows.push({ reference: "refi-usd-total", amount_minor: 2500, currency: "USD", initiative: "REFI Play for Impact" });
+  const usdSummed = await json(site.origin, "/api/campaigns/totals?currency=USD");
+  check("USD totals sum only USD donations", usdSummed.available === true && usdSummed.total === 2500 && usdSummed.currency === "USD", JSON.stringify({ total: usdSummed.total, currency: usdSummed.currency }));
+  const ngnStillSeparate = await json(site.origin, "/api/campaigns/totals?currency=NGN");
+  check("NGN totals exclude USD donations", ngnStillSeparate.available === true && ngnStillSeparate.total === CANONICAL_AMOUNT, JSON.stringify({ total: ngnStillSeparate.total, currency: ngnStillSeparate.currency }));
 
   storeMode = "error500";
   const broken = await json(site.origin, "/api/campaigns/totals");

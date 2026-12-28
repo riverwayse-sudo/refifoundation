@@ -16,8 +16,9 @@ export const revalidate = 30;
  * Paystack payments. Nothing is estimated.
  */
 export default async function FundraisePage() {
-  const [totals, campaigns] = await Promise.all([
-    getCampaignTotals("REFI Play for Impact"),
+  const [totalsNgn, totalsUsd, campaigns] = await Promise.all([
+    getCampaignTotals("REFI Play for Impact", "NGN"),
+    getCampaignTotals("REFI Play for Impact", "USD"),
     listFundraisers(),
   ]);
 
@@ -38,27 +39,26 @@ export default async function FundraisePage() {
       <section className={styles.body}>
         <div className={styles.container}>
           <div className={styles.card} style={{ marginBottom: 28 }}>
-            <div className={styles.eyebrow} style={{ color: "var(--refi-blue-700)" }}>Foundation total</div>
-            {totals.available ? (
-              <>
-                <h2 style={{ fontFamily: "'Playfair Display',Georgia,serif", fontSize: 44, lineHeight: 1.04 }}>
-                  {formatMoney(totals.totalMinor, totals.currency)} raised
+            <div className={styles.eyebrow} style={{ color: "var(--refi-blue-700)" }}>Foundation totals · verified donations</div>
+            <div className={styles.grid2}>
+              <div>
+                <h2 style={{ fontFamily: "'Playfair Display',Georgia,serif", fontSize: 36, lineHeight: 1.04 }}>
+                  {totalsNgn.available ? formatMoney(totalsNgn.totalMinor, "NGN") : "NGN total unavailable"}
                 </h2>
-                <p>
-                  From {totals.donationCount.toLocaleString()} verified {totals.donationCount === 1 ? "donation" : "donations"} through
-                  Paystack. Updated {new Date(totals.updatedAt).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })} WAT.
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 style={{ fontFamily: "'Playfair Display',Georgia,serif", fontSize: 40, lineHeight: 1.04 }}>Campaign totals are not available yet.</h2>
-                <p>
-                  {totals.reason === "not-configured"
-                    ? "Donation storage is not configured on this deployment yet, so the Foundation is not publishing a fundraising total."
-                    : "The donation store could not be read, so no fundraising total is being reported."}
-                </p>
-              </>
-            )}
+                {totalsNgn.available
+                  ? <p>{totalsNgn.donationCount.toLocaleString()} verified NGN {totalsNgn.donationCount === 1 ? "donation" : "donations"}.</p>
+                  : <p>{totalsNgn.reason === "not-configured" ? "Donation storage is not configured." : "The NGN total could not be read."}</p>}
+              </div>
+              <div>
+                <h2 style={{ fontFamily: "'Playfair Display',Georgia,serif", fontSize: 36, lineHeight: 1.04 }}>
+                  {totalsUsd.available ? formatMoney(totalsUsd.totalMinor, "USD") : "USD total unavailable"}
+                </h2>
+                {totalsUsd.available
+                  ? <p>{totalsUsd.donationCount.toLocaleString()} verified USD {totalsUsd.donationCount === 1 ? "donation" : "donations"}.</p>
+                  : <p>{totalsUsd.reason === "not-configured" ? "Donation storage is not configured." : "The USD total could not be read."}</p>}
+              </div>
+            </div>
+            <p>NGN and USD totals are reported separately. No currency conversion or combined total is estimated.</p>
           </div>
 
           <div className={styles.eyebrow} style={{ color: "var(--refi-blue-700)" }}>Live campaigns</div>
@@ -136,8 +136,8 @@ function CampaignCard({ campaign }: { campaign: Fundraiser }) {
       <div className={styles.eyebrow} style={{ color: "var(--refi-blue-700)" }}>{campaign.organiserName}</div>
       <h2 style={{ fontFamily: "'Playfair Display',Georgia,serif", fontSize: 28, lineHeight: 1.15 }}>{campaign.title}</h2>
       <p style={{ margin: "6px 0 12px" }}>
-        {formatMoney(campaign.totalMinor, "NGN")} raised
-        {hasTarget ? ` of ${formatMoney(campaign.targetMinor!, "NGN")}` : ""} from {campaign.donationCount}{" "}
+        {formatMoney(campaign.totalMinor, campaign.currency)} raised
+        {hasTarget ? ` of ${formatMoney(campaign.targetMinor!, campaign.currency)}` : ""} from {campaign.donationCount}{" "}
         {campaign.donationCount === 1 ? "donation" : "donations"}.
       </p>
       {hasTarget && (
@@ -162,7 +162,7 @@ function CampaignCard({ campaign }: { campaign: Fundraiser }) {
 function formatMoney(amountMinor: number, currency: string) {
   const value = amountMinor / 100;
   try {
-    return new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+    return new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
   } catch {
     return `${currency} ${value.toLocaleString()}`;
   }

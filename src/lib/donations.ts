@@ -141,13 +141,13 @@ export async function recordDonation(record: DonationRecord): Promise<RecordResu
  * holds more rows than we are willing to fetch, the total is reported as
  * unavailable rather than as a truncated, understated figure.
  */
-export async function getCampaignTotals(initiative?: string): Promise<CampaignTotals> {
+export async function getCampaignTotals(initiative?: string, currency: "NGN" | "USD" = "NGN"): Promise<CampaignTotals> {
   const config = supabaseConfig();
   if (!config) return { available: false, reason: "not-configured" };
 
   const query = new URLSearchParams({
     select: "amount_minor,currency",
-    currency: "eq.NGN",
+    currency: `eq.${currency}`,
     limit: String(MAX_ROWS + 1),
   });
   if (initiative) query.set("initiative", `eq.${initiative}`);
@@ -167,7 +167,7 @@ export async function getCampaignTotals(initiative?: string): Promise<CampaignTo
 
     const totalMinor = rows.reduce((sum, row) => sum + (typeof row.amount_minor === "number" ? row.amount_minor : 0), 0);
     // An empty table is a known zero, which is different from an unknown total.
-    return { available: true, totalMinor, currency: "NGN", donationCount: rows.length, updatedAt: new Date().toISOString() };
+    return { available: true, totalMinor, currency, donationCount: rows.length, updatedAt: new Date().toISOString() };
   } catch {
     return { available: false, reason: "unavailable" };
   }

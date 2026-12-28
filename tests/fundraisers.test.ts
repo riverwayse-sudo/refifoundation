@@ -25,6 +25,7 @@ test("a complete campaign is accepted with sanitised values", () => {
   assert.equal(result.value.organiserName, "Ada O.");
   assert.equal(result.value.story, "Ten kilometres.");
   assert.equal(result.value.game, "stack-it");
+  assert.equal(result.value.currency, "NGN");
   assert.equal(result.value.targetMinor, 25_000_000);
   assert.match(result.value.slug, SLUG_PATTERN);
 });
@@ -36,6 +37,45 @@ test("optional fields may be absent", () => {
   assert.equal(result.value.story, null);
   assert.equal(result.value.game, null);
   assert.equal(result.value.targetMinor, null);
+});
+
+test("USD campaigns validate goals in cents and retain their currency", () => {
+  const result = validateFundraiser({
+    title: "Global library fund",
+    organiserName: "Ada",
+    currency: "USD",
+    targetMinor: 250_000,
+  }, fixedRandom);
+
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.value.currency, "USD");
+  assert.equal(result.value.targetMinor, 250_000);
+});
+
+test("USD campaign goals below the USD minimum are rejected", () => {
+  const result = validateFundraiser({
+    title: "Global library fund",
+    organiserName: "Ada",
+    currency: "USD",
+    targetMinor: 100,
+  }, fixedRandom);
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.match(result.errors.join(" "), /goal/i);
+});
+
+test("unsupported campaign currencies are rejected", () => {
+  const result = validateFundraiser({
+    title: "Global library fund",
+    organiserName: "Ada",
+    currency: "EUR",
+  }, fixedRandom);
+
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.match(result.errors.join(" "), /NGN or USD/i);
 });
 
 test("invalid campaigns are rejected with reasons", () => {

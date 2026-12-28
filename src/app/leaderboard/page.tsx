@@ -17,9 +17,10 @@ export const revalidate = 30;
  * than rendering an empty table that would read as "nobody has played".
  */
 export default async function LeaderboardPage() {
-  const [boards, topFundraisers] = await Promise.all([
+  const [boards, topFundraisersNgn, topFundraisersUsd] = await Promise.all([
     Promise.all(GAMES.map(async (game) => ({ game, board: await getTopScores(game.slug) }))),
-    listTopFundraisers(5),
+    listTopFundraisers(5, "NGN"),
+    listTopFundraisers(5, "USD"),
   ]);
 
   const anyUnavailable = boards.some(({ board }) => !board.available);
@@ -52,7 +53,10 @@ export default async function LeaderboardPage() {
             Campaign totals are sums of donations that Paystack confirmed. They are not estimates, and a campaign with no
             confirmed gift is not shown as a winner.
           </p>
-          <FundraiserBoard list={topFundraisers} />
+          <h3 style={{ marginTop: 24 }}>NGN campaigns</h3>
+          <FundraiserBoard list={topFundraisersNgn} currency="NGN" />
+          <h3 style={{ marginTop: 28 }}>USD campaigns</h3>
+          <FundraiserBoard list={topFundraisersUsd} currency="USD" />
 
           <h2 style={{ fontFamily: "'Playfair Display',Georgia,serif", fontSize: 34, margin: "48px 0 8px" }}>Top scores</h2>
           <div className={styles.grid2}>
@@ -86,7 +90,7 @@ export default async function LeaderboardPage() {
   );
 }
 
-function FundraiserBoard({ list }: { list: Awaited<ReturnType<typeof listTopFundraisers>> }) {
+function FundraiserBoard({ list, currency }: { list: Awaited<ReturnType<typeof listTopFundraisers>>; currency: "NGN" | "USD" }) {
   if (!list.available) {
     return (
       <p className={styles.note} role="status" style={{ marginTop: 12 }}>
@@ -125,15 +129,15 @@ function FundraiserBoard({ list }: { list: Awaited<ReturnType<typeof listTopFund
             <Link href={`/fundraise/${campaign.slug}`}>{campaign.title}</Link>
             <span style={{ color: "var(--refi-ink-soft)" }}>by {campaign.organiserName}</span>
           </span>
-          <span style={{ fontWeight: 700 }}>{formatMoney(campaign.totalMinor)}</span>
+          <span style={{ fontWeight: 700 }}>{formatMoney(campaign.totalMinor, currency)}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-function formatMoney(amountMinor: number) {
-  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amountMinor / 100);
+function formatMoney(amountMinor: number, currency: "NGN" | "USD") {
+  return new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amountMinor / 100);
 }
 
 function Board({ board, unit, slug }: { board: Leaderboard; unit: string; slug: string }) {

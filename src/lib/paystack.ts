@@ -11,14 +11,16 @@
 // which avoids creating real transactions or spending live API calls.
 const PAYSTACK_BASE = process.env.PAYSTACK_API_BASE?.trim() || "https://api.paystack.co";
 
-/** Paystack amounts are in the minor unit (kobo). */
-export const MIN_DONATION_MINOR = 10_000; // ₦100
-/**
- * Upper bound on a single donation. Paystack will happily accept a value the
- * browser sends, so without a ceiling a typo or a crafted request could attempt
- * a charge far larger than intended.
- */
-export const MAX_DONATION_MINOR = 50_000_000; // ₦500,000
+/** Paystack amounts are sent in the currency's minor unit: kobo for NGN, cents for USD. */
+export type DonationCurrency = "NGN" | "USD";
+export const DONATION_LIMITS: Record<DonationCurrency, { min: number; max: number; minLabel: string }> = {
+  NGN: { min: 10_000, max: 50_000_000, minLabel: "₦100" },
+  USD: { min: 200, max: 500_000, minLabel: "$2" },
+};
+export const SUPPORTED_DONATION_CURRENCIES: DonationCurrency[] = ["NGN", "USD"];
+export function isDonationCurrency(value: unknown): value is DonationCurrency {
+  return typeof value === "string" && SUPPORTED_DONATION_CURRENCIES.includes(value as DonationCurrency);
+}
 
 export type VerifiedPayment = {
   ok: boolean;
@@ -51,10 +53,11 @@ export function paystackSecret(): string | null {
 }
 
 /** Clamp a caller-supplied amount into the allowed range, or reject it. */
-export function validateDonationAmount(amountMinor: number): { ok: true } | { ok: false; error: string } {
-  if (!Number.isInteger(amountMinor)) return { ok: false, error: "Donation amount must be a whole number of kobo." };
-  if (amountMinor < MIN_DONATION_MINOR) return { ok: false, error: "Donation amount must be at least ₦100." };
-  if (amountMinor > MAX_DONATION_MINOR) return { ok: false, error: "Donation amount exceeds the maximum accepted in a single payment." };
+export function validateDonationAmount(amountMinor: number, currency: DonationCurrency = "NGN"): { ok: true } | { ok: false; error: string } {
+  const limits = DONATION_LIMITS[currency];
+  if (!Number.isSafeInteger(amountMinor)) return { ok: false, error: `Donation amount must be a whole number of minor units for ${currency}.` };
+  if (amountMinor < limits.min) return { ok: false, error: `Donation amount must be at least ${limits.minLabel}.` };
+  if (amountMinor > limits.max) return { ok: false, error: `Donation amount exceeds the maximum accepted in a single payment (${currency}).` };
   return { ok: true };
 }
 
@@ -68,10 +71,14 @@ export async function initializeTransaction(input: {
   amountMinor: number;
   reference: string;
   callbackUrl: string;
+  currency?: DonationCurrency;
   metadata?: Record<string, unknown>;
 }): Promise<InitializeResult> {
   const secret = paystackSecret();
   if (!secret) return { ok: false, authorizationUrl: null, reference: null, error: "Payments are not configured yet." };
+  const currency = input.currency ?? "NGN";
+  const amountCheck = validateDonationAmount(input.amountMinor, currency);
+  if (!amountCheck.ok) return { ok: false, authorizationUrl: null, reference: null, error: amountCheck.error };
 
   try {
     const response = await fetch(`${PAYSTACK_BASE}/transaction/initialize`, {
@@ -81,10 +88,10 @@ export async function initializeTransaction(input: {
       body: JSON.stringify({
         email: input.email,
         amount: String(input.amountMinor),
-        currency: "NGN",
+        currency,
         reference: input.reference,
         callback_url: input.callbackUrl,
-        metadata: { ...input.metadata, expected_amount_minor: input.amountMinor, expected_currency: "NGN" },
+        metadata: { ...input.metadata, expected_amount_minor: input.amountMinor, expected_currency: currency },
       }),
     });
     const payload = await response.json() as { status?: boolean; message?: string; data?: { authorization_url?: string; reference?: string } };
