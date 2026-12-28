@@ -6,12 +6,10 @@ export const runtime = "nodejs";
 /**
  * Live match feed.
  *
- * The upstream call is cached for REFRESH_SECONDS, so browser polling does not
- * translate into provider requests. The response is cacheable for the same
- * window so a CDN edge serves repeat requests without invoking this function.
- *
- * Note there is no `revalidate = 30` here: a 30-second window would exceed the
- * provider's free daily allowance on its own.
+ * The upstream calls are cached for REFRESH_SECONDS, so browser polling does
+ * not translate into a request per visitor. ESPN's public scoreboard endpoints
+ * are undocumented and have no published quota or availability guarantee; the
+ * cache window limits request volume but is not a provider quota guarantee.
  */
 export async function GET() {
   const feed = await fetchLiveMatches();

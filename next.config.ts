@@ -17,7 +17,7 @@ const contentSecurityPolicy = [
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "img-src 'self' data: https://images.pexels.com https://*.supabase.co",
+  "img-src 'self' data: https://images.pexels.com https://*.supabase.co https://a.espncdn.com",
   "connect-src 'self'",
   "manifest-src 'self'",
   "upgrade-insecure-requests",
